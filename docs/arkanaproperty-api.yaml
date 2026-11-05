@@ -127,19 +127,22 @@ components:
         gambar_url: { type: string, nullable: true, description: Gambar tipe, atau gambar perumahan jika kosong }
         unit_tersedia: { type: integer, example: 3 }
         perumahan: { $ref: '#/components/schemas/Perumahan' }
-        kavling:
+        rumah:
           type: array
-          items: { $ref: '#/components/schemas/Kavling' }
+          items: { $ref: '#/components/schemas/Rumah' }
 
-    Kavling:
+    Rumah:
       type: object
+      description: Satu unit rumah (tb_rumah) yang berdiri di atas sebuah kavling (tb_kavling).
       properties:
         id: { type: integer, example: 1 }
+        kode_rumah: { type: string, example: ARM-A01-1, description: "Kode unik setiap rumah: inisial perumahan, nomor kavling, nomor rumah" }
+        id_kavling: { type: integer, example: 1 }
         id_tipe: { type: integer, example: 1 }
-        blok: { type: string, nullable: true, example: Blok A }
+        blok: { type: string, nullable: true, example: Blok A, description: Nama blok kavling }
         nomor_kavling: { type: string, example: A-01 }
-        nomor_rumah: { type: string, nullable: true, example: "2", description: "Terisi bila kavling berisi lebih dari satu rumah; null untuk kavling satu rumah" }
-        label: { type: string, example: "A-01 · Rumah 2", description: "nomor_kavling, ditambah nomor rumah bila ada" }
+        nomor_rumah: { type: integer, example: 1, description: "Urutan rumah pada kavling (1, 2, 3...)" }
+        label: { type: string, example: ARM-A01-1, description: Sama dengan kode_rumah }
         status: { type: string, enum: [tersedia, booking, terjual] }
         status_label: { type: string, example: Booking }
         id_leads: { type: integer, nullable: true, description: Hanya di endpoint admin }
@@ -183,7 +186,7 @@ components:
             nama_tipe: { type: string }
         marketing: { $ref: '#/components/schemas/Akun' }
         akun_leads: { $ref: '#/components/schemas/Akun' }
-        kavling: { $ref: '#/components/schemas/Kavling' }
+        rumah: { $ref: '#/components/schemas/Rumah' }
         created_at: { type: string, format: date-time }
 
     Kalender:
@@ -317,11 +320,11 @@ paths:
   /public/perumahan/{id}:
     get:
       tags: [Public (Tamu)]
-      summary: Detail perumahan beserta tipe rumah, kavling & jumlah unit
+      summary: Detail perumahan beserta tipe rumah, rumah & jumlah unit
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
-        '200': { description: "data = Perumahan (unit, tipe_rumah[].kavling[])" }
+        '200': { description: "data = Perumahan (unit, tipe_rumah[].rumah[])" }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /public/tipe-rumah/{id}:
@@ -331,7 +334,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
-        '200': { description: "data = TipeRumah (perumahan, kavling[], unit_tersedia)" }
+        '200': { description: "data = TipeRumah (perumahan, rumah[], unit_tersedia)" }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /public/leads:
@@ -438,7 +441,7 @@ paths:
   /admin/perumahan/{id}:
     get:
       tags: [Admin]
-      summary: Detail perumahan dengan tipe rumah & kavling
+      summary: Detail perumahan dengan tipe rumah & rumah
       security: [{ sanctumToken: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
@@ -478,7 +481,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
     delete:
       tags: [Admin]
-      summary: Hapus perumahan beserta tipe rumah dan kavlingnya
+      summary: Hapus perumahan beserta tipe rumah, kavling, dan rumahnya
       description: |
         Ditolak (422) bila perumahan sudah memiliki lead atau unit berstatus booking/terjual,
         karena penghapusan ikut menghapus data tersebut.
@@ -505,7 +508,7 @@ paths:
       summary: Buat blok (boleh kosong; rumah ditambahkan kemudian)
       description: |
         Nama blok unik per perumahan (spasi di awal/akhir dibuang). Satu blok boleh berisi
-        banyak rumah: tambahkan lewat `POST /admin/tipe-rumah/{idTipe}/kavling` dengan
+        banyak rumah: tambahkan lewat `POST /admin/tipe-rumah/{idTipe}/rumah` dengan
         `blok` yang sama. Menambah rumah ke blok yang belum ada otomatis membuat blok itu.
       security: [{ sanctumToken: [] }]
       parameters:
@@ -537,31 +540,31 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { description: Blok masih berisi rumah }
 
-  /admin/kavling:
+  /admin/rumah:
     get:
       tags: [Admin]
-      summary: List kavling dengan filter (untuk halaman manajemen kavling)
+      summary: List rumah dengan filter (untuk halaman manajemen kavling & rumah)
       security: [{ sanctumToken: [] }]
       parameters:
         - { name: id_perumahan, in: query, schema: { type: integer } }
         - { name: id_tipe, in: query, schema: { type: integer } }
         - { name: blok, in: query, schema: { type: string }, example: Blok A }
         - { name: status, in: query, schema: { type: string, enum: [tersedia, booking, terjual] } }
-        - { name: search, in: query, schema: { type: string }, description: Nomor kavling atau nama pembeli }
+        - { name: search, in: query, schema: { type: string }, description: Kode rumah, nomor kavling, atau nama pembeli }
       responses:
-        '200': { description: "data = Kavling[] (dengan tipe_rumah.perumahan & leads)" }
+        '200': { description: "data = Rumah[] (dengan tipe_rumah.perumahan & leads)" }
 
-  /admin/tipe-rumah/{idTipe}/kavling:
+  /admin/tipe-rumah/{idTipe}/rumah:
     post:
       tags: [Admin]
-      summary: Tambah kavling (satu atau lebih rumah) ke tipe rumah
+      summary: Tambah satu atau lebih rumah pada sebuah kavling
       description: |
-        Satu kavling = perumahan + blok + nomor_kavling dan boleh berisi beberapa rumah.
-        Tiap rumah adalah satu baris dengan status dan pembeli sendiri. `jumlah_rumah`
-        (1-20, default 1) membuat beberapa rumah sekaligus bernomor 1, 2, 3... Mengirim
-        kavling yang sudah ada menambah rumah baru dan melanjutkan penomoran; kavling
-        lama yang belum bernomor otomatis menjadi Rumah 1. Respons `data` adalah rumah
-        pertama yang dibuat, ditambah `jumlah_dibuat`.
+        Kavling = perumahan + blok + nomor_kavling (tb_kavling) dan boleh berisi beberapa rumah
+        (tb_rumah). Blok dan kavling dibuat otomatis bila belum ada. `jumlah_rumah`
+        (1-20, default 1) membuat beberapa rumah sekaligus bernomor 1, 2, 3...; mengirim
+        kavling yang sudah ada menambah rumah baru dan melanjutkan penomoran. Setiap rumah
+        mendapat `kode_rumah` unik (mis. ARM-A01-1) yang tidak berubah. Respons `data` adalah
+        rumah pertama yang dibuat, ditambah `jumlah_dibuat` dan `kode_dibuat`.
       security: [{ sanctumToken: [] }]
       parameters:
         - { name: idTipe, in: path, required: true, schema: { type: integer } }
@@ -578,15 +581,15 @@ paths:
                 jumlah_rumah: { type: integer, minimum: 1, maximum: 20, default: 1, description: "Jumlah rumah pada kavling ini" }
                 status: { type: string, enum: [tersedia, booking, terjual], default: tersedia, description: "Status awal semua rumah yang dibuat" }
       responses:
-        '201': { description: "data = Kavling" }
+        '201': { description: "data = Rumah" }
         '404': { description: Tipe rumah tidak ditemukan }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
-  /admin/kavling/{id}:
+  /admin/rumah/{id}:
     put:
       tags: [Admin]
-      summary: Update status / pembeli / blok kavling
-      description: Mengubah status menjadi `tersedia` otomatis melepas pembeli (id_leads = null).
+      summary: Update status / pembeli rumah
+      description: Mengubah status menjadi `tersedia` otomatis melepas pembeli (id_leads = null). Kode rumah tidak dapat diubah.
       security: [{ sanctumToken: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
@@ -600,12 +603,9 @@ paths:
               properties:
                 status: { type: string, enum: [tersedia, booking, terjual] }
                 id_leads: { type: integer, nullable: true, description: id lead pembeli }
-                blok: { type: string }
-                nomor_kavling: { type: string }
-                nomor_rumah: { type: string, nullable: true, description: "Harus unik pada kavling yang sama (422 bila bentrok)" }
       responses:
-        '200': { description: "data = Kavling" }
-        '404': { description: Kavling tidak ditemukan }
+        '200': { description: "data = Rumah" }
+        '404': { description: Rumah tidak ditemukan }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
   /admin/leads:

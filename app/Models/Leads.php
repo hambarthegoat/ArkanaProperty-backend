@@ -62,9 +62,9 @@ class Leads extends Model
         return $this->belongsTo(Akun::class, 'id_akun_leads');
     }
 
-    public function kavling(): HasOne
+    public function rumah(): HasOne
     {
-        return $this->hasOne(Kavling::class, 'id_leads')->latestOfMany();
+        return $this->hasOne(Rumah::class, 'id_leads')->latestOfMany();
     }
 
     public function reports(): HasMany

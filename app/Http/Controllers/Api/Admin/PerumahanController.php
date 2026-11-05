@@ -28,7 +28,7 @@ class PerumahanController extends Controller
 
     public function show(string $id)
     {
-        $perumahan = Perumahan::with(['tipeRumah' => fn ($q) => $q->orderBy('harga'), 'tipeRumah.kavling', 'blok' => fn ($q) => $q->withJumlahRumah()->orderBy('nama')])
+        $perumahan = Perumahan::with(['tipeRumah' => fn ($q) => $q->orderBy('harga'), 'tipeRumah.rumah.kavling.blok', 'blok' => fn ($q) => $q->withJumlahRumah()->orderBy('nama')])
             ->withUnitCounts()
             ->find($id);
 

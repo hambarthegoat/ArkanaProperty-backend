@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\Leads;
 
-use App\Enums\KavlingStatus;
 use App\Enums\LeadStatus;
+use App\Enums\RumahStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AkunResource;
 use App\Http\Resources\LeadsResource;
@@ -21,7 +21,7 @@ class ProfileController extends Controller
      */
     public function show(Request $request)
     {
-        $lead = Leads::with(['perumahan', 'tipeRumah', 'marketing', 'kavling.tipeRumah'])
+        $lead = Leads::with(['perumahan', 'tipeRumah', 'marketing', 'rumah.tipeRumah', 'rumah.kavling.blok'])
             ->where('id_akun_leads', $request->user()->id)
             ->latest()
             ->first();
@@ -35,14 +35,14 @@ class ProfileController extends Controller
 
     private function timeline(Leads $lead): array
     {
-        $kavlingStatus = $lead->kavling?->status;
+        $rumahStatus = $lead->rumah?->status;
 
         $steps = [
             ['key' => 'pengajuan', 'judul' => 'Form Minat Dikirim', 'deskripsi' => 'Data minat dan kontak Anda sudah kami terima.', 'selesai' => true, 'tanggal' => $lead->created_at],
             ['key' => 'validasi', 'judul' => 'Verifikasi KTP', 'deskripsi' => 'Tim admin memverifikasi data identitas Anda.', 'selesai' => $lead->status_keseriusan === LeadStatus::Validated, 'tanggal' => null],
             ['key' => 'marketing', 'judul' => 'Pendampingan Marketing', 'deskripsi' => 'Marketing ditugaskan untuk survey lokasi dan konsultasi.', 'selesai' => $lead->id_marketing !== null, 'tanggal' => null],
-            ['key' => 'booking', 'judul' => 'Booking Unit', 'deskripsi' => 'Pembayaran tanda jadi dan pemilihan kavling.', 'selesai' => in_array($kavlingStatus, [KavlingStatus::Booking, KavlingStatus::Terjual], true), 'tanggal' => null],
-            ['key' => 'terjual', 'judul' => 'Akad & Serah Terima', 'deskripsi' => 'Akad kredit/pelunasan dan serah terima kunci.', 'selesai' => $kavlingStatus === KavlingStatus::Terjual, 'tanggal' => null],
+            ['key' => 'booking', 'judul' => 'Booking Unit', 'deskripsi' => 'Pembayaran tanda jadi dan pemilihan unit rumah.', 'selesai' => in_array($rumahStatus, [RumahStatus::Booking, RumahStatus::Terjual], true), 'tanggal' => null],
+            ['key' => 'terjual', 'judul' => 'Akad & Serah Terima', 'deskripsi' => 'Akad kredit/pelunasan dan serah terima kunci.', 'selesai' => $rumahStatus === RumahStatus::Terjual, 'tanggal' => null],
         ];
 
         $currentAssigned = false;

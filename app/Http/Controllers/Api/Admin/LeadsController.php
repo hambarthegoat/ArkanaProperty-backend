@@ -19,7 +19,7 @@ class LeadsController extends Controller
 {
     use ApiResponse;
 
-    private const RELATIONS = ['perumahan', 'tipeRumah', 'marketing', 'akunLeads', 'kavling'];
+    private const RELATIONS = ['perumahan', 'tipeRumah', 'marketing', 'akunLeads', 'rumah.kavling.blok'];
 
     public function index(Request $request)
     {

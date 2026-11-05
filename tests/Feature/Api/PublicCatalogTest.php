@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Api;
 
-use App\Models\Kavling;
 use App\Models\Perumahan;
+use App\Models\Rumah;
 use App\Models\TipeRumah;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -23,8 +23,8 @@ class PublicCatalogTest extends TestCase
         $perumahan = Perumahan::factory()->create(['nama_perumahan' => 'Arkana Residence', 'lokasi' => 'Kec. Mayangan, Probolinggo']);
         $this->subsidi = TipeRumah::factory()->for($perumahan)->create(['nama_tipe' => 'Tipe 36/60', 'jenis_rumah' => 'subsidi', 'harga' => 162000000, 'cicilan' => 900000]);
         $this->premium = TipeRumah::factory()->for($perumahan)->create(['nama_tipe' => 'Tipe 60/100', 'jenis_rumah' => 'premium', 'harga' => 450000000, 'cicilan' => 3000000]);
-        Kavling::factory()->for($this->subsidi)->create(['status' => 'tersedia']);
-        Kavling::factory()->for($this->subsidi)->create(['status' => 'terjual']);
+        Rumah::factory()->for($this->subsidi, 'tipeRumah')->create(['status' => 'tersedia']);
+        Rumah::factory()->for($this->subsidi, 'tipeRumah')->create(['status' => 'terjual']);
     }
 
     public function test_catalog_lists_projects_with_numeric_prices(): void
@@ -62,13 +62,13 @@ class PublicCatalogTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.unit.total', 2)
             ->assertJsonPath('data.unit.terjual', 1)
-            ->assertJsonCount(2, 'data.tipe_rumah.0.kavling');
+            ->assertJsonCount(2, 'data.tipe_rumah.0.rumah');
 
         $this->getJson('/api/public/tipe-rumah/'.$this->subsidi->id)
             ->assertOk()
             ->assertJsonPath('data.nama_tipe', 'Tipe 36/60')
             ->assertJsonPath('data.perumahan.nama_perumahan', 'Arkana Residence')
-            ->assertJsonMissingPath('data.kavling.0.leads');
+            ->assertJsonMissingPath('data.rumah.0.leads');
 
         $this->getJson('/api/public/perumahan/999')->assertNotFound();
         $this->getJson('/api/public/tipe-rumah/999')->assertNotFound();

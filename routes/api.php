@@ -2,11 +2,11 @@
 
 use App\Http\Controllers\Api\Admin\BlokController as AdminBlokController;
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\Api\Admin\KavlingController as AdminKavlingController;
 use App\Http\Controllers\Api\Admin\LeadsController as AdminLeadsController;
 use App\Http\Controllers\Api\Admin\MarketingController as AdminMarketingController;
 use App\Http\Controllers\Api\Admin\PerumahanController as AdminPerumahanController;
 use App\Http\Controllers\Api\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Api\Admin\RumahController as AdminRumahController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Leads\CalendarController as LeadsCalendarController;
 use App\Http\Controllers\Api\Leads\MarketingController as LeadsMarketingController;
@@ -57,9 +57,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::get('/perumahan/{id}/blok', [AdminBlokController::class, 'index']);
     Route::post('/perumahan/{id}/blok', [AdminBlokController::class, 'store']);
     Route::delete('/blok/{id}', [AdminBlokController::class, 'destroy']);
-    Route::get('/kavling', [AdminKavlingController::class, 'index']);
-    Route::post('/tipe-rumah/{idTipe}/kavling', [AdminKavlingController::class, 'store']);
-    Route::put('/kavling/{id}', [AdminKavlingController::class, 'update']);
+    Route::get('/rumah', [AdminRumahController::class, 'index']);
+    Route::post('/tipe-rumah/{idTipe}/rumah', [AdminRumahController::class, 'store']);
+    Route::put('/rumah/{id}', [AdminRumahController::class, 'update']);
     Route::get('/leads', [AdminLeadsController::class, 'index']);
     Route::get('/leads/{id}', [AdminLeadsController::class, 'show']);
     Route::post('/leads/{id}/assign', [AdminLeadsController::class, 'assign']);

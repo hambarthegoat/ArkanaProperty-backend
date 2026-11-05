@@ -4,11 +4,12 @@ namespace Database\Seeders;
 
 use App\Models\Akun;
 use App\Models\Kalender;
-use App\Models\Kavling;
 use App\Models\Leads;
 use App\Models\Perumahan;
 use App\Models\ReportMarketing;
+use App\Models\Rumah;
 use App\Models\TipeRumah;
+use App\Services\RumahService;
 use Illuminate\Database\Seeder;
 
 /**
@@ -69,7 +70,8 @@ class DemoDataSeeder extends Seeder
             ],
         ];
 
-        $kavlingByNomor = [];
+        $rumahByKavling = [];
+        $rumahService = app(RumahService::class);
 
         foreach ($projects as $data) {
             $perumahan = Perumahan::updateOrCreate(
@@ -85,10 +87,14 @@ class DemoDataSeeder extends Seeder
 
                 foreach ($tipeData['kavling'] as $row) {
                     [$blok, $nomor, $status] = $row;
-                    $kavlingByNomor[$nomor] = Kavling::updateOrCreate(
-                        ['id_tipe' => $tipe->id, 'nomor_kavling' => $nomor, 'nomor_rumah' => $row[3] ?? null],
-                        ['blok' => $blok, 'status' => $status],
+                    $kavling = $rumahService->kavling($perumahan->id, $blok, $nomor);
+                    $nomorRumah = (int) ($row[3] ?? 1);
+
+                    $rumah = Rumah::firstOrCreate(
+                        ['id_kavling' => $kavling->id, 'nomor_rumah' => $nomorRumah],
+                        ['id_tipe' => $tipe->id, 'status' => $status],
                     );
+                    $rumahByKavling[$nomor] ??= $rumah;
                 }
             }
         }
@@ -100,8 +106,8 @@ class DemoDataSeeder extends Seeder
         $ahmad = $this->validatedLead($mayangan, 'Ahmad Rizky', '081234567890', $dimas, 'tinggi', 'Tertarik dengan unit hook, sudah survey Blok A.');
         $siti = $this->validatedLead($mayangan, 'Siti Aminah', '089876543210', $santi, 'sedang', 'Menunggu persetujuan suami untuk booking fee.');
 
-        $kavlingByNomor['A-01']->update(['id_leads' => $ahmad->id]);
-        $kavlingByNomor['A-03']->update(['id_leads' => $siti->id]);
+        $rumahByKavling['A-01']->update(['id_leads' => $ahmad->id]);
+        $rumahByKavling['A-03']->update(['id_leads' => $siti->id]);
 
         Leads::firstOrCreate(['no_telp' => '081122334455'], [
             'id_perumahan' => $mayangan->id, 'nama_calon' => 'Budi Santoso', 'status_keseriusan' => 'pending',

@@ -5,7 +5,7 @@ namespace App\Enums;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum KavlingStatus: string implements HasColor, HasLabel
+enum RumahStatus: string implements HasColor, HasLabel
 {
     case Tersedia = 'tersedia';
     case Booking = 'booking';

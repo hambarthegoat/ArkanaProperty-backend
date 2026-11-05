@@ -37,7 +37,7 @@ class LeadsResource extends JsonResource
             ] : null),
             'marketing' => $this->whenLoaded('marketing', fn () => $this->marketing ? new AkunResource($this->marketing) : null),
             'akun_leads' => $this->whenLoaded('akunLeads', fn () => $this->akunLeads ? new AkunResource($this->akunLeads) : null),
-            'kavling' => $this->whenLoaded('kavling', fn () => $this->kavling ? new KavlingResource($this->kavling) : null),
+            'rumah' => $this->whenLoaded('rumah', fn () => $this->rumah ? new RumahResource($this->rumah) : null),
             'reports' => ReportMarketingResource::collection($this->whenLoaded('reports')),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

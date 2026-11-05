@@ -4,8 +4,8 @@ namespace Tests\Feature\Api;
 
 use App\Models\Akun;
 use App\Models\Kalender;
-use App\Models\Kavling;
 use App\Models\Leads;
+use App\Models\Rumah;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -23,7 +23,7 @@ class LeadsPortalApiTest extends TestCase
             'id_akun_leads' => $akun->id,
             'status_keseriusan' => 'validated',
         ]);
-        Kavling::factory()->create(['status' => 'booking', 'id_leads' => $lead->id]);
+        Rumah::factory()->create(['status' => 'booking', 'id_leads' => $lead->id]);
         Kalender::factory()->create(['id_marketing' => $marketing->id, 'id_leads' => $akun->id, 'tanggal_kegiatan' => now()->addDay()]);
         Kalender::factory()->create(['id_marketing' => $marketing->id, 'id_leads' => $akun->id, 'tanggal_kegiatan' => now()->subDay()]);
 
@@ -32,7 +32,7 @@ class LeadsPortalApiTest extends TestCase
         $this->getJson('/api/leads/profile')
             ->assertOk()
             ->assertJsonPath('data.lead.id', $lead->id)
-            ->assertJsonPath('data.lead.kavling.status', 'booking')
+            ->assertJsonPath('data.lead.rumah.status', 'booking')
             ->assertJsonPath('data.timeline.3.key', 'booking')
             ->assertJsonPath('data.timeline.3.status', 'completed')
             ->assertJsonPath('data.timeline.4.status', 'current');

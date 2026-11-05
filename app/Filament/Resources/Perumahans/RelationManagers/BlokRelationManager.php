@@ -57,7 +57,7 @@ class BlokRelationManager extends RelationManager
             ->recordActions([
                 DeleteAction::make()
                     ->before(function (DeleteAction $action, Blok $record) {
-                        if ($jumlah = $record->houses()->count()) {
+                        if ($jumlah = $record->rumah()->count()) {
                             Notification::make()
                                 ->title('Blok tidak bisa dihapus')
                                 ->body("{$record->nama} masih berisi {$jumlah} rumah.")

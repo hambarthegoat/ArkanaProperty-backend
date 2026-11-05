@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\LeadsResource;
 use App\Http\Resources\ReportMarketingResource;
 use App\Models\Akun;
-use App\Models\Kavling;
 use App\Models\Leads;
 use App\Models\Perumahan;
 use App\Models\ReportMarketing;
+use App\Models\Rumah;
 use App\Traits\ApiResponse;
 
 class DashboardController extends Controller
@@ -19,7 +19,7 @@ class DashboardController extends Controller
     public function index()
     {
         $leads = Leads::query()->selectRaw('status_keseriusan, count(*) as total')->groupBy('status_keseriusan')->pluck('total', 'status_keseriusan');
-        $unit = Kavling::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $unit = Rumah::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
         return $this->success([
             'leads' => [

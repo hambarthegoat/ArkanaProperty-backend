@@ -3,8 +3,8 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Akun;
-use App\Models\Kavling;
 use App\Models\Leads;
+use App\Models\Rumah;
 use App\Models\TipeRumah;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -184,32 +184,32 @@ class AdminApiTest extends TestCase
         $this->getJson('/api/admin/leads?status=rejected')->assertJsonCount(1, 'data')->assertJsonPath('data.0.nama_calon', 'Siti');
     }
 
-    public function test_kavling_listing_and_status_updates(): void
+    public function test_rumah_listing_and_status_updates(): void
     {
         $tipe = TipeRumah::factory()->create();
         $lead = Leads::factory()->create(['nama_calon' => 'Ahmad Rizky']);
 
-        $this->postJson("/api/admin/tipe-rumah/{$tipe->id}/kavling", ['blok' => 'Blok A', 'nomor_kavling' => 'A-01'])
+        $this->postJson("/api/admin/tipe-rumah/{$tipe->id}/rumah", ['blok' => 'Blok A', 'nomor_kavling' => 'A-01'])
             ->assertCreated()
             ->assertJsonPath('data.status', 'tersedia');
 
-        $kavling = Kavling::first();
+        $rumah = Rumah::first();
 
-        $this->putJson("/api/admin/kavling/{$kavling->id}", ['status' => 'booking', 'id_leads' => $lead->id])
+        $this->putJson("/api/admin/rumah/{$rumah->id}", ['status' => 'booking', 'id_leads' => $lead->id])
             ->assertOk()
             ->assertJsonPath('data.status', 'booking')
             ->assertJsonPath('data.leads.nama_calon', 'Ahmad Rizky');
 
-        $this->getJson('/api/admin/kavling?status=booking&id_perumahan='.$tipe->id_perumahan)
+        $this->getJson('/api/admin/rumah?status=booking&id_perumahan='.$tipe->id_perumahan)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.tipe_rumah.perumahan.id', $tipe->id_perumahan);
-        $this->getJson('/api/admin/kavling?search=ahmad')->assertJsonCount(1, 'data');
+        $this->getJson('/api/admin/rumah?search=ahmad')->assertJsonCount(1, 'data');
 
-        $this->putJson("/api/admin/kavling/{$kavling->id}", ['status' => 'tersedia', 'id_leads' => $lead->id])
+        $this->putJson("/api/admin/rumah/{$rumah->id}", ['status' => 'tersedia', 'id_leads' => $lead->id])
             ->assertOk()
             ->assertJsonPath('data.leads', null);
 
-        $this->putJson("/api/admin/kavling/{$kavling->id}", ['status' => 'dijual'])->assertStatus(422);
+        $this->putJson("/api/admin/rumah/{$rumah->id}", ['status' => 'dijual'])->assertStatus(422);
     }
 
     public function test_perumahan_store_and_index_with_unit_counts(): void
@@ -230,7 +230,7 @@ class AdminApiTest extends TestCase
     public function test_dashboard_summary(): void
     {
         Leads::factory()->count(2)->create();
-        Kavling::factory()->create(['status' => 'terjual']);
+        Rumah::factory()->create(['status' => 'terjual']);
 
         $this->getJson('/api/admin/dashboard')
             ->assertOk()

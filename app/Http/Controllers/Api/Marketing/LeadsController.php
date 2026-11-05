@@ -16,7 +16,7 @@ class LeadsController extends Controller
 {
     use ApiResponse;
 
-    private const RELATIONS = ['perumahan', 'tipeRumah', 'akunLeads', 'kavling'];
+    private const RELATIONS = ['perumahan', 'tipeRumah', 'akunLeads', 'rumah.kavling.blok'];
 
     /**
      * Leads the admin assigned to this marketing, including pending ones

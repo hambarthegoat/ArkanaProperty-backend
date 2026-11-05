@@ -126,13 +126,13 @@ php -d extension=pdo_pgsql.so -d extension=pgsql.so artisan migrate
 
 ## 5. Migrasi Database & Seeder
 
-Jalankan migrasi untuk membuat semua tabel (`tb_perumahan`, `tb_akun`, `tb_tipe_rumah`, `tb_kavling`, `tb_leads`, `tb_kalender`, `tb_report_marketing`, dll):
+Jalankan migrasi untuk membuat semua tabel (`tb_perumahan`, `tb_akun`, `tb_tipe_rumah`, `tb_blok`, `tb_kavling`, `tb_rumah`, `tb_leads`, `tb_kalender`, `tb_report_marketing`, dll):
 
 ```bash
 php artisan migrate
 ```
 
-Jalankan seeder untuk membuat akun admin default dan data demo (perumahan, tipe rumah, kavling, marketing, leads, agenda, report — sama dengan konten frontend):
+Jalankan seeder untuk membuat akun admin default dan data demo (perumahan, tipe rumah, blok, kavling, rumah, marketing, leads, agenda, report — sama dengan konten frontend):
 
 ```bash
 php artisan db:seed
@@ -203,7 +203,7 @@ Admin panel tersedia di `http://127.0.0.1:8000/admin` dan memakai data yang sama
 - Login memakai **username** dari `tb_akun` (guard `admin`); hanya akun `role = admin` yang bisa masuk. Akun marketing/leads memakai aplikasi frontend.
 - **Dashboard**: statistik leads & unit, tabel leads terbaru.
 - **Properti → Perumahan**: CRUD perumahan + gambar, tipe rumah dikelola di dalam halaman edit perumahan. Kolom jumlah unit tersedia/booking/terjual.
-- **Properti → Kavling**: CRUD kavling (satu kavling boleh berisi beberapa rumah lewat kolom Nomor Rumah), ubah status langsung dari tabel, filter per perumahan/blok/status. Status `Tersedia` otomatis melepas pembeli.
+- **Properti → Kavling & Rumah**: tambah rumah pada kavling (blok dan kavling dibuat otomatis; satu kavling boleh berisi beberapa rumah), setiap rumah mendapat **kode rumah unik** (mis. `ARM-A01-1`). Ubah status langsung dari tabel, filter per perumahan/blok/status. Status `Tersedia` otomatis melepas pembeli.
 - **Penjualan → Leads**: aksi **Tugaskan** (pilih marketing yang mengumpulkan KTP), aksi **Validasi** (pilih marketing → akun portal dibuat dengan username = nomor HP, password tampil sekali di notifikasi), **Tolak**, **Unduh KTP** (KTP diunggah oleh marketing, bukan admin). Lead tidak bisa dibuat manual (hanya dari form minat).
 - **Marketing → Akun Marketing / Report Marketing / Agenda**: kelola akun marketing; report dan agenda read-only (diisi marketing dari frontend).
 
@@ -239,7 +239,7 @@ Konvensi: field snake_case berbahasa Indonesia, uang dikirim sebagai integer rup
 |--------|-------------------------------|-----------|
 | GET    | `/api/public/filters`         | Opsi filter katalog (lokasi, jenis rumah, rentang harga) |
 | GET    | `/api/public/perumahan`       | Katalog. Query: `lokasi`, `jenis_rumah`, `min_budget`, `max_budget`, `max_cicilan` |
-| GET    | `/api/public/perumahan/{id}`  | Detail perumahan + tipe rumah + kavling + jumlah unit |
+| GET    | `/api/public/perumahan/{id}`  | Detail perumahan + tipe rumah + rumah + jumlah unit |
 | GET    | `/api/public/tipe-rumah/{id}` | Detail tipe rumah (halaman detail properti) |
 | POST   | `/api/public/leads`           | Form ketertarikan (`id_tipe`/`id_perumahan`, `nama_calon`, `no_telp`, `pesan`) |
 
@@ -253,12 +253,12 @@ Konvensi: field snake_case berbahasa Indonesia, uang dikirim sebagai integer rup
 | GET    | `/api/admin/perumahan/{id}`         | Detail perumahan |
 | PUT    | `/api/admin/perumahan/{id}`         | Edit perumahan (upload gambar: `POST` multipart + `_method=PUT`) |
 | DELETE | `/api/admin/perumahan/{id}`         | Hapus perumahan; ditolak bila ada lead atau unit booking/terjual |
-| GET    | `/api/admin/kavling`                | List kavling. Query: `id_perumahan`, `id_tipe`, `blok`, `status`, `search` |
+| GET    | `/api/admin/rumah`                  | List rumah. Query: `id_perumahan`, `id_tipe`, `blok`, `status`, `search` (kode rumah/kavling/pembeli) |
 | GET    | `/api/admin/perumahan/{id}/blok`    | Daftar blok + jumlah rumah |
 | POST   | `/api/admin/perumahan/{id}/blok`    | Buat blok (`nama`), boleh kosong; satu blok bisa berisi banyak rumah |
 | DELETE | `/api/admin/blok/{id}`              | Hapus blok kosong (ditolak bila masih berisi rumah) |
-| POST   | `/api/admin/tipe-rumah/{idTipe}/kavling` | Tambah kavling (`blok`, `nomor_kavling`, `status`, `jumlah_rumah` untuk beberapa rumah pada satu kavling) |
-| PUT    | `/api/admin/kavling/{id}`           | Update status (`tersedia`/`booking`/`terjual`), pembeli (`id_leads`), blok/nomor |
+| POST   | `/api/admin/tipe-rumah/{idTipe}/rumah` | Tambah rumah pada kavling (`blok`, `nomor_kavling`, `status`, `jumlah_rumah`); tiap rumah mendapat `kode_rumah` unik |
+| PUT    | `/api/admin/rumah/{id}`             | Update status (`tersedia`/`booking`/`terjual`) dan pembeli (`id_leads`) |
 | GET    | `/api/admin/leads`                  | List leads. Query: `status`, `search` |
 | GET    | `/api/admin/leads/{id}`             | Detail lead |
 | POST   | `/api/admin/leads/{id}/assign`      | Tugaskan lead pending ke marketing (`id_marketing`) |

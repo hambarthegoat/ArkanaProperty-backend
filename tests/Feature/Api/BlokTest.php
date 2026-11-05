@@ -6,6 +6,7 @@ use App\Models\Akun;
 use App\Models\Blok;
 use App\Models\Kavling;
 use App\Models\Perumahan;
+use App\Models\Rumah;
 use App\Models\TipeRumah;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -30,7 +31,7 @@ class BlokTest extends TestCase
 
     private function addHouses(string $blok, string $nomor, int $jumlah = 1)
     {
-        return $this->postJson("/api/admin/tipe-rumah/{$this->tipe->id}/kavling", ['blok' => $blok, 'nomor_kavling' => $nomor, 'jumlah_rumah' => $jumlah]);
+        return $this->postJson("/api/admin/tipe-rumah/{$this->tipe->id}/rumah", ['blok' => $blok, 'nomor_kavling' => $nomor, 'jumlah_rumah' => $jumlah]);
     }
 
     public function test_admin_creates_an_empty_block(): void
@@ -92,26 +93,16 @@ class BlokTest extends TestCase
 
     public function test_houses_without_a_block_create_no_block(): void
     {
-        $this->postJson("/api/admin/tipe-rumah/{$this->tipe->id}/kavling", ['nomor_kavling' => 'X-01'])->assertCreated();
+        $this->postJson("/api/admin/tipe-rumah/{$this->tipe->id}/rumah", ['nomor_kavling' => 'X-01'])->assertCreated();
 
         $this->assertSame(0, Blok::count());
-    }
-
-    public function test_moving_a_house_to_another_block_creates_that_block(): void
-    {
-        $this->addHouses('Blok A', 'A-01')->assertCreated();
-        $kavling = Kavling::first();
-
-        $this->putJson("/api/admin/kavling/{$kavling->id}", ['status' => 'tersedia', 'blok' => 'Blok B'])->assertOk();
-
-        $this->assertDatabaseHas('tb_blok', ['id_perumahan' => $this->perumahan->id, 'nama' => 'Blok B']);
     }
 
     public function test_block_counts_only_its_own_projects_houses(): void
     {
         $other = Perumahan::factory()->create();
         $otherTipe = TipeRumah::factory()->create(['id_perumahan' => $other->id]);
-        $this->postJson("/api/admin/tipe-rumah/{$otherTipe->id}/kavling", ['blok' => 'Blok A', 'nomor_kavling' => 'A-01', 'jumlah_rumah' => 5])->assertCreated();
+        $this->postJson("/api/admin/tipe-rumah/{$otherTipe->id}/rumah", ['blok' => 'Blok A', 'nomor_kavling' => 'A-01', 'jumlah_rumah' => 5])->assertCreated();
         $this->addHouses('Blok A', 'A-01', 2)->assertCreated();
 
         $this->getJson("/api/admin/perumahan/{$this->perumahan->id}/blok")->assertJsonPath('data.0.jumlah_rumah', 2);
@@ -142,7 +133,7 @@ class BlokTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('message', 'Blok A masih berisi 2 rumah sehingga tidak bisa dihapus.');
         $this->assertDatabaseHas('tb_blok', ['id' => $filled->id]);
-        $this->assertSame(2, Kavling::count());
+        $this->assertSame(2, Rumah::count());
 
         $this->deleteJson('/api/admin/blok/999999')->assertNotFound();
     }
