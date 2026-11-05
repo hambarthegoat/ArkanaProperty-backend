@@ -254,6 +254,9 @@ Konvensi: field snake_case berbahasa Indonesia, uang dikirim sebagai integer rup
 | PUT    | `/api/admin/perumahan/{id}`         | Edit perumahan (upload gambar: `POST` multipart + `_method=PUT`) |
 | DELETE | `/api/admin/perumahan/{id}`         | Hapus perumahan; ditolak bila ada lead atau unit booking/terjual |
 | GET    | `/api/admin/rumah`                  | List rumah. Query: `id_perumahan`, `id_tipe`, `blok`, `status`, `search` (kode rumah/kavling/pembeli) |
+| POST   | `/api/admin/perumahan/{id}/tipe-rumah` | Tambah tipe rumah pada perumahan (satu perumahan boleh banyak tipe) |
+| PUT    | `/api/admin/tipe-rumah/{id}`        | Ubah tipe rumah (gambar: `POST` multipart + `_method=PUT`) |
+| DELETE | `/api/admin/tipe-rumah/{id}`        | Hapus tipe beserta rumah tersedia; ditolak bila ada rumah booking/terjual |
 | GET    | `/api/admin/perumahan/{id}/blok`    | Daftar blok + jumlah rumah |
 | POST   | `/api/admin/perumahan/{id}/blok`    | Buat blok (`nama`), boleh kosong; satu blok bisa berisi banyak rumah |
 | DELETE | `/api/admin/blok/{id}`              | Hapus blok kosong (ditolak bila masih berisi rumah) |

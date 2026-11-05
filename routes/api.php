@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Admin\MarketingController as AdminMarketingControll
 use App\Http\Controllers\Api\Admin\PerumahanController as AdminPerumahanController;
 use App\Http\Controllers\Api\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Api\Admin\RumahController as AdminRumahController;
+use App\Http\Controllers\Api\Admin\TipeRumahController as AdminTipeRumahController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Leads\CalendarController as LeadsCalendarController;
 use App\Http\Controllers\Api\Leads\MarketingController as LeadsMarketingController;
@@ -54,6 +55,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::get('/perumahan/{id}', [AdminPerumahanController::class, 'show']);
     Route::put('/perumahan/{id}', [AdminPerumahanController::class, 'update']);
     Route::delete('/perumahan/{id}', [AdminPerumahanController::class, 'destroy']);
+    Route::post('/perumahan/{id}/tipe-rumah', [AdminTipeRumahController::class, 'store']);
+    Route::put('/tipe-rumah/{id}', [AdminTipeRumahController::class, 'update']);
+    Route::delete('/tipe-rumah/{id}', [AdminTipeRumahController::class, 'destroy']);
     Route::get('/perumahan/{id}/blok', [AdminBlokController::class, 'index']);
     Route::post('/perumahan/{id}/blok', [AdminBlokController::class, 'store']);
     Route::delete('/blok/{id}', [AdminBlokController::class, 'destroy']);

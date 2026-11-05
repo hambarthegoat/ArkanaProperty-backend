@@ -18,7 +18,7 @@ class PerumahanController extends Controller
 
     public function index()
     {
-        $perumahan = Perumahan::with(['tipeRumah' => fn ($q) => $q->orderBy('harga'), 'blok' => fn ($q) => $q->withJumlahRumah()->orderBy('nama')])
+        $perumahan = Perumahan::with(['tipeRumah' => fn ($q) => $q->withCount('rumah')->orderBy('harga'), 'blok' => fn ($q) => $q->withJumlahRumah()->orderBy('nama')])
             ->withUnitCounts()
             ->orderBy('nama_perumahan')
             ->get();

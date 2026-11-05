@@ -27,6 +27,7 @@ class TipeRumahResource extends JsonResource
             'spesifikasi' => $this->spesifikasi,
             'gambar_url' => $this->gambar_url ?? $this->whenLoaded('perumahan', fn () => $this->perumahan->gambar_url),
             'unit_tersedia' => $this->whenCounted('rumah_tersedia'),
+            'jumlah_rumah' => $this->whenCounted('rumah'),
             'perumahan' => new PerumahanResource($this->whenLoaded('perumahan')),
             'rumah' => RumahResource::collection($this->whenLoaded('rumah')),
         ];

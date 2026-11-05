@@ -126,6 +126,7 @@ components:
         spesifikasi: { type: string, nullable: true, example: "2 KT, 1 KM, Dapur, Carport" }
         gambar_url: { type: string, nullable: true, description: Gambar tipe, atau gambar perumahan jika kosong }
         unit_tersedia: { type: integer, example: 3 }
+        jumlah_rumah: { type: integer, example: 8, description: Jumlah rumah bertipe ini (endpoint admin) }
         perumahan: { $ref: '#/components/schemas/Perumahan' }
         rumah:
           type: array
@@ -539,6 +540,62 @@ paths:
         '200': { description: "Blok terhapus (data = null)" }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { description: Blok masih berisi rumah }
+
+  /admin/perumahan/{id}/tipe-rumah:
+    post:
+      tags: [Admin]
+      summary: Tambah tipe rumah pada perumahan (satu perumahan boleh memiliki banyak tipe)
+      description: Kirim multipart bila menyertakan `gambar`.
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nama_tipe, jenis_rumah, harga]
+              properties:
+                nama_tipe: { type: string, example: Tipe 45/84 }
+                jenis_rumah: { type: string, enum: [subsidi, premium] }
+                harga: { type: number, example: 285000000 }
+                dp: { type: number, nullable: true }
+                cicilan: { type: number, nullable: true }
+                luas_tanah: { type: integer, nullable: true }
+                luas_bangunan: { type: integer, nullable: true }
+                kamar_tidur: { type: integer, nullable: true }
+                kamar_mandi: { type: integer, nullable: true }
+                spesifikasi: { type: string, nullable: true }
+                gambar: { type: string, format: binary, nullable: true }
+      responses:
+        '201': { description: "data = TipeRumah (dengan jumlah_rumah)" }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /admin/tipe-rumah/{id}:
+    put:
+      tags: [Admin]
+      summary: Ubah tipe rumah (hanya field yang dikirim)
+      description: Untuk mengganti gambar kirim `POST` multipart dengan `_method=PUT`.
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "data = TipeRumah" }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [Admin]
+      summary: Hapus tipe rumah beserta rumah yang masih tersedia
+      description: Ditolak (422) bila tipe masih memiliki rumah berstatus booking atau terjual.
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Tipe rumah terhapus (data = null)" }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: Tipe masih memiliki rumah booking/terjual }
 
   /admin/rumah:
     get:
