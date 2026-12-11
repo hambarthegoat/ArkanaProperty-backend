@@ -65,6 +65,14 @@ class Akun extends Authenticatable implements FilamentUser, HasName
         return $this->role === 'leads';
     }
 
+    /**
+     * Company leadership: sees every data set, changes nothing.
+     */
+    public function isManagement(): bool
+    {
+        return $this->role === 'management';
+    }
+
     public function leadsAsMarketing(): HasMany
     {
         return $this->hasMany(Leads::class, 'id_marketing');

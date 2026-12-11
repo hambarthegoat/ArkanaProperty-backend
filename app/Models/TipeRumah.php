@@ -49,8 +49,8 @@ class TipeRumah extends Model
         return $this->belongsTo(Perumahan::class, 'id_perumahan');
     }
 
-    public function kavling(): HasMany
+    public function rumah(): HasMany
     {
-        return $this->hasMany(Kavling::class, 'id_tipe');
+        return $this->hasMany(Rumah::class, 'id_tipe');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Leads;
 
 use App\Enums\LeadStatus;
+use App\Filament\Resources\Leads\Pages\CreateLeads;
 use App\Filament\Resources\Leads\Pages\EditLeads;
 use App\Filament\Resources\Leads\Pages\ListLeads;
 use App\Filament\Resources\Leads\Schemas\LeadsForm;
@@ -43,14 +44,6 @@ class LeadsResource extends Resource
         return LeadsTable::configure($table);
     }
 
-    /**
-     * Leads only come in through the public interest form.
-     */
-    public static function canCreate(): bool
-    {
-        return false;
-    }
-
     public static function getNavigationBadge(): ?string
     {
         $pending = Leads::where('status_keseriusan', LeadStatus::Pending)->count();
@@ -67,6 +60,7 @@ class LeadsResource extends Resource
     {
         return [
             'index' => ListLeads::route('/'),
+            'create' => CreateLeads::route('/create'),
             'edit' => EditLeads::route('/{record}/edit'),
         ];
     }

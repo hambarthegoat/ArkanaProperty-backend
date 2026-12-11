@@ -12,8 +12,9 @@ use Illuminate\Support\Str;
 
 /**
  * Shared by the admin API and the Filament panel so both validate leads
- * the same way: KTP required, phone number becomes the portal username,
- * and a random password is returned once for the admin to hand over.
+ * the same way: transfer receipt (bukti transfer) required, phone number
+ * becomes the portal username, and a random password is returned once for
+ * the admin to hand over.
  */
 class LeadValidationService
 {
@@ -26,8 +27,8 @@ class LeadValidationService
             throw new LeadValidationException('Lead ini sudah divalidasi.');
         }
 
-        if (! $lead->hasKtp()) {
-            throw new LeadValidationException('KTP belum diunggah. Lengkapi KTP sebelum memvalidasi lead.');
+        if (! $lead->hasBuktiTransfer()) {
+            throw new LeadValidationException('Bukti transfer belum diunggah. Lengkapi bukti transfer sebelum memvalidasi lead.');
         }
 
         if (! $marketing->isMarketing()) {
@@ -76,7 +77,7 @@ class LeadValidationService
 
     /**
      * Assign (or reassign) a pending lead to a marketing account so that
-     * marketing can collect the KTP before the admin validates it.
+     * marketing can collect the transfer receipt before the admin validates it.
      */
     public function assign(Leads $lead, Akun $marketing): Leads
     {

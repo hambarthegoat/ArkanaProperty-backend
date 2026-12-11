@@ -17,5 +17,15 @@ class AdminSeeder extends Seeder
                 'nama' => 'Administrator',
             ]
         );
+
+        // Read-only monitoring account for company leadership.
+        Akun::firstOrCreate(
+            ['username' => 'manajemen'],
+            [
+                'password' => 'password',
+                'role' => 'management',
+                'nama' => 'Pimpinan Arkana',
+            ]
+        );
     }
 }

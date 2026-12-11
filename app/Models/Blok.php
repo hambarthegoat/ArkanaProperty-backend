@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Blok extends Model
 {
@@ -20,15 +22,14 @@ class Blok extends Model
         return $this->belongsTo(Perumahan::class, 'id_perumahan');
     }
 
-    /**
-     * Houses of this block: kavling rows of the same perumahan whose blok
-     * column carries the block name.
-     */
-    public function houses(): Builder
+    public function kavling(): HasMany
     {
-        return Kavling::query()
-            ->whereHas('tipeRumah', fn ($q) => $q->where('id_perumahan', $this->id_perumahan))
-            ->where('blok', $this->nama);
+        return $this->hasMany(Kavling::class, 'id_blok');
+    }
+
+    public function rumah(): HasManyThrough
+    {
+        return $this->hasManyThrough(Rumah::class, Kavling::class, 'id_blok', 'id_kavling');
     }
 
     /**
@@ -36,12 +37,6 @@ class Blok extends Model
      */
     public function scopeWithJumlahRumah(Builder $query): Builder
     {
-        return $query->select('tb_blok.*')->addSelect([
-            'jumlah_rumah' => Kavling::query()
-                ->selectRaw('count(*)')
-                ->join('tb_tipe_rumah', 'tb_tipe_rumah.id', '=', 'tb_kavling.id_tipe')
-                ->whereColumn('tb_tipe_rumah.id_perumahan', 'tb_blok.id_perumahan')
-                ->whereColumn('tb_kavling.blok', 'tb_blok.nama'),
-        ]);
+        return $query->withCount('rumah as jumlah_rumah');
     }
 }

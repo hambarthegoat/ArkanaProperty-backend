@@ -27,7 +27,7 @@ class LeadActions
             ->color('success')
             ->visible(fn (Leads $record) => $record->status_keseriusan !== LeadStatus::Validated)
             ->fillForm(fn (Leads $record) => ['id_marketing' => $record->id_marketing])
-            ->modalHeading('Validasi KTP & tugaskan marketing')
+            ->modalHeading('Validasi bukti transfer & tugaskan marketing')
             ->modalDescription('Akun portal konsumen dibuat dengan username = nomor HP. Password hanya ditampilkan sekali.')
             ->schema([
                 Select::make('id_marketing')
@@ -65,7 +65,7 @@ class LeadActions
             ->color('info')
             ->visible(fn (Leads $record) => $record->status_keseriusan === LeadStatus::Pending)
             ->modalHeading('Tugaskan ke marketing')
-            ->modalDescription('Marketing yang ditugaskan akan mengunggah KTP. Setelah KTP ada, lead bisa divalidasi.')
+            ->modalDescription('Marketing yang ditugaskan akan mengunggah bukti transfer. Setelah bukti transfer ada, lead bisa divalidasi.')
             ->fillForm(fn (Leads $record) => ['id_marketing' => $record->id_marketing])
             ->schema([
                 Select::make('id_marketing')
@@ -108,13 +108,13 @@ class LeadActions
             });
     }
 
-    public static function downloadKtp(): Action
+    public static function downloadBuktiTransfer(): Action
     {
-        return Action::make('ktp')
-            ->label('Unduh KTP')
-            ->icon(Heroicon::OutlinedIdentification)
+        return Action::make('bukti_transfer')
+            ->label('Unduh Bukti Transfer')
+            ->icon(Heroicon::OutlinedBanknotes)
             ->color('gray')
-            ->visible(fn (Leads $record) => $record->hasKtp())
-            ->action(fn (Leads $record) => Storage::disk('local')->download($record->file_ktp));
+            ->visible(fn (Leads $record) => $record->hasBuktiTransfer())
+            ->action(fn (Leads $record) => Storage::disk('local')->download($record->file_bukti_transfer));
     }
 }

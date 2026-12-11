@@ -3,17 +3,21 @@
 namespace Tests\Feature;
 
 use App\Filament\Auth\Login;
-use App\Filament\Resources\Kavlings\Pages\EditKavling;
+use App\Filament\Resources\Leads\Pages\CreateLeads;
 use App\Filament\Resources\Leads\Pages\ListLeads;
 use App\Filament\Resources\Marketing\Pages\CreateMarketing;
+use App\Filament\Resources\Rumah\Pages\CreateRumah;
+use App\Filament\Resources\Rumah\Pages\EditRumah;
 use App\Models\Akun;
 use App\Models\Kalender;
-use App\Models\Kavling;
 use App\Models\Leads;
 use App\Models\ReportMarketing;
+use App\Models\Rumah;
+use App\Models\TipeRumah;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -69,8 +73,8 @@ class AdminPanelTest extends TestCase
     #[DataProvider('panelPages')]
     public function test_admin_can_open_panel_pages(string $uri): void
     {
-        $lead = Leads::factory()->withKtp()->create();
-        Kavling::factory()->create(['status' => 'booking', 'id_leads' => $lead->id]);
+        $lead = Leads::factory()->withBuktiTransfer()->create();
+        Rumah::factory()->create(['status' => 'booking', 'id_leads' => $lead->id]);
         ReportMarketing::factory()->create(['id_leads' => $lead->id]);
         Kalender::factory()->create();
 
@@ -85,9 +89,10 @@ class AdminPanelTest extends TestCase
             'dashboard' => ['/admin'],
             'perumahan' => ['/admin/perumahan'],
             'perumahan create' => ['/admin/perumahan/create'],
-            'kavling' => ['/admin/kavling'],
-            'kavling create' => ['/admin/kavling/create'],
+            'rumah' => ['/admin/rumah'],
+            'rumah create' => ['/admin/rumah/create'],
             'leads' => ['/admin/leads'],
+            'lead create' => ['/admin/leads/create'],
             'lead edit' => ['/admin/leads/{lead}/edit'],
             'marketing' => ['/admin/marketing'],
             'marketing create' => ['/admin/marketing/create'],
@@ -96,16 +101,37 @@ class AdminPanelTest extends TestCase
         ];
     }
 
-    public function test_leads_have_no_create_page(): void
+    public function test_admin_creates_lead_manually_with_chosen_house_type(): void
     {
-        $this->actingAs($this->admin, 'admin')->get('/admin/leads/create')->assertNotFound();
+        $this->actingAs($this->admin, 'admin');
+        $tipe = TipeRumah::factory()->create();
+        $marketing = Akun::factory()->marketing()->create();
+
+        Livewire::test(CreateLeads::class)
+            ->fillForm([
+                'nama_calon' => 'Walk-in Budi',
+                'no_telp' => '+62 812-1111-2222',
+                'id_tipe' => $tipe->id,
+                'pesan' => 'Datang langsung ke kantor.',
+                'id_marketing' => $marketing->id,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $lead = Leads::where('nama_calon', 'Walk-in Budi')->firstOrFail();
+        $this->assertSame($tipe->id, $lead->id_tipe);
+        $this->assertSame($tipe->id_perumahan, $lead->id_perumahan);
+        $this->assertSame('081211112222', $lead->no_telp);
+        $this->assertSame('admin', $lead->sumber->value);
+        $this->assertSame('pending', $lead->status_keseriusan->value);
+        $this->assertSame($marketing->id, $lead->id_marketing);
     }
 
     public function test_validate_action_creates_portal_account(): void
     {
         $this->actingAs($this->admin, 'admin');
         $marketing = Akun::factory()->marketing()->create();
-        $lead = Leads::factory()->withKtp()->create(['no_telp' => '081234567890']);
+        $lead = Leads::factory()->withBuktiTransfer()->create(['no_telp' => '081234567890']);
 
         Livewire::test(ListLeads::class)
             ->callAction(TestAction::make('validasi')->table($lead), data: ['id_marketing' => $marketing->id])
@@ -143,7 +169,7 @@ class AdminPanelTest extends TestCase
             ->assertActionHidden(TestAction::make('tugaskan')->table($lead));
     }
 
-    public function test_validate_action_without_ktp_is_refused(): void
+    public function test_validate_action_without_bukti_transfer_is_refused(): void
     {
         $this->actingAs($this->admin, 'admin');
         $marketing = Akun::factory()->marketing()->create();
@@ -168,7 +194,7 @@ class AdminPanelTest extends TestCase
         $akun = Akun::where('username', 'rina')->firstOrFail();
         $this->assertSame('marketing', $akun->role);
         $this->assertSame('081299990001', $akun->no_telp);
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('rahasia123', $akun->password));
+        $this->assertTrue(Hash::check('rahasia123', $akun->password));
     }
 
     public function test_create_marketing_account_rejects_duplicate_username(): void
@@ -193,17 +219,34 @@ class AdminPanelTest extends TestCase
         $this->assertSame('rejected', $lead->fresh()->status_keseriusan->value);
     }
 
-    public function test_setting_kavling_available_releases_buyer(): void
+    public function test_setting_rumah_available_releases_buyer(): void
     {
         $this->actingAs($this->admin, 'admin');
         $lead = Leads::factory()->create();
-        $kavling = Kavling::factory()->create(['status' => 'booking', 'id_leads' => $lead->id]);
+        $rumah = Rumah::factory()->create(['status' => 'booking', 'id_leads' => $lead->id]);
+        $kode = $rumah->kode_rumah;
 
-        Livewire::test(EditKavling::class, ['record' => $kavling->getRouteKey()])
+        Livewire::test(EditRumah::class, ['record' => $rumah->getRouteKey()])
             ->fillForm(['status' => 'tersedia'])
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertNull($kavling->fresh()->id_leads);
+        $this->assertNull($rumah->fresh()->id_leads);
+        $this->assertSame($kode, $rumah->fresh()->kode_rumah);
+    }
+
+    public function test_panel_creates_houses_on_a_kavling_with_unique_codes(): void
+    {
+        $this->actingAs($this->admin, 'admin');
+        $tipe = TipeRumah::factory()->create();
+
+        Livewire::test(CreateRumah::class)
+            ->fillForm(['id_tipe' => $tipe->id, 'blok' => 'Blok C', 'nomor_kavling' => 'C-07', 'jumlah_rumah' => 2, 'status' => 'tersedia'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(2, Rumah::count());
+        $this->assertSame(1, Rumah::query()->distinct()->count('id_kavling'));
+        $this->assertCount(2, Rumah::pluck('kode_rumah')->unique());
     }
 }

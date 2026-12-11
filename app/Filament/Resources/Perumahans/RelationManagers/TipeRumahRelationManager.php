@@ -71,7 +71,7 @@ class TipeRumahRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('nama_tipe')
-            ->modifyQueryUsing(fn ($query) => $query->withCount('kavling'))
+            ->modifyQueryUsing(fn ($query) => $query->withCount('rumah'))
             ->columns([
                 TextColumn::make('nama_tipe')
                     ->label('Tipe')
@@ -90,8 +90,8 @@ class TipeRumahRelationManager extends RelationManager
                 TextColumn::make('luas_bangunan')
                     ->label('LB/LT')
                     ->formatStateUsing(fn ($record) => "{$record->luas_bangunan}/{$record->luas_tanah} m²"),
-                TextColumn::make('kavling_count')
-                    ->label('Kavling'),
+                TextColumn::make('rumah_count')
+                    ->label('Rumah'),
             ])
             ->headerActions([
                 CreateAction::make(),

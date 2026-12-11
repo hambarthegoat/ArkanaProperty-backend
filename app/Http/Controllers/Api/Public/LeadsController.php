@@ -15,8 +15,9 @@ class LeadsController extends Controller
     use ApiResponse;
 
     /**
-     * Interest form from the landing / property pages. KTP is not collected
-     * here; marketing uploads it after contacting the lead.
+     * Interest form from the landing / property pages. No document is
+     * collected here; marketing uploads the transfer receipt after
+     * contacting the lead.
      */
     public function store(Request $request)
     {
