@@ -23,8 +23,8 @@ class LeadsFactory extends Factory
         ];
     }
 
-    public function withKtp(): static
+    public function withBuktiTransfer(): static
     {
-        return $this->state(['file_ktp' => 'ktp/contoh.jpg']);
+        return $this->state(['file_bukti_transfer' => 'bukti-transfer/contoh.jpg']);
     }
 }

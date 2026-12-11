@@ -33,22 +33,22 @@ class AdminApiTest extends TestCase
         $this->getJson('/api/admin/leads')->assertForbidden()->assertJsonPath('success', false);
     }
 
-    public function test_validation_requires_ktp(): void
+    public function test_validation_requires_bukti_transfer(): void
     {
         $lead = Leads::factory()->create();
 
         $this->postJson("/api/admin/leads/{$lead->id}/validate", ['is_valid' => true, 'id_marketing' => $this->marketing->id])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'KTP belum diunggah. Lengkapi KTP sebelum memvalidasi lead.');
+            ->assertJsonPath('message', 'Bukti transfer belum diunggah. Lengkapi bukti transfer sebelum memvalidasi lead.');
     }
 
-    public function test_validate_creates_phone_based_account_for_lead_with_ktp(): void
+    public function test_validate_creates_phone_based_account_for_lead_with_bukti_transfer(): void
     {
         Storage::fake('local');
-        Storage::disk('local')->put('ktp/contoh.jpg', 'ktp');
-        $lead = Leads::factory()->withKtp()->create(['no_telp' => '081234567890']);
+        Storage::disk('local')->put('bukti-transfer/contoh.jpg', 'bukti');
+        $lead = Leads::factory()->withBuktiTransfer()->create(['no_telp' => '081234567890']);
 
-        $this->get("/api/admin/leads/{$lead->id}/ktp")->assertOk();
+        $this->get("/api/admin/leads/{$lead->id}/bukti-transfer")->assertOk();
 
         $response = $this->postJson("/api/admin/leads/{$lead->id}/validate", ['is_valid' => true, 'id_marketing' => $this->marketing->id])
             ->assertOk()
@@ -68,7 +68,7 @@ class AdminApiTest extends TestCase
 
     public function test_validation_defaults_to_the_assigned_marketing(): void
     {
-        $lead = Leads::factory()->withKtp()->create(['no_telp' => '081234567890', 'id_marketing' => $this->marketing->id]);
+        $lead = Leads::factory()->withBuktiTransfer()->create(['no_telp' => '081234567890', 'id_marketing' => $this->marketing->id]);
 
         $this->postJson("/api/admin/leads/{$lead->id}/validate", ['is_valid' => true])
             ->assertOk()
@@ -77,7 +77,7 @@ class AdminApiTest extends TestCase
 
     public function test_validation_needs_an_assigned_marketing(): void
     {
-        $lead = Leads::factory()->withKtp()->create();
+        $lead = Leads::factory()->withBuktiTransfer()->create();
 
         $this->postJson("/api/admin/leads/{$lead->id}/validate", ['is_valid' => true])
             ->assertStatus(422)
@@ -134,21 +134,21 @@ class AdminApiTest extends TestCase
         $this->postJson("/api/admin/leads/{$lead->id}/assign", ['id_marketing' => $this->marketing->id])->assertForbidden();
     }
 
-    public function test_admin_can_no_longer_upload_ktp(): void
+    public function test_admin_can_no_longer_upload_bukti_transfer(): void
     {
         Storage::fake('local');
         $lead = Leads::factory()->create();
 
-        $this->post("/api/admin/leads/{$lead->id}/ktp", ['file_ktp' => UploadedFile::fake()->image('ktp.png')], ['Accept' => 'application/json'])
+        $this->post("/api/admin/leads/{$lead->id}/bukti-transfer", ['file_bukti_transfer' => UploadedFile::fake()->image('bukti.png')], ['Accept' => 'application/json'])
             ->assertStatus(405);
 
-        $this->assertFalse($lead->fresh()->hasKtp());
+        $this->assertFalse($lead->fresh()->hasBuktiTransfer());
     }
 
     public function test_repeat_lead_reuses_existing_portal_account(): void
     {
         $akun = Akun::factory()->leads()->create(['no_telp' => '081234567890']);
-        $lead = Leads::factory()->withKtp()->create(['no_telp' => '081234567890']);
+        $lead = Leads::factory()->withBuktiTransfer()->create(['no_telp' => '081234567890']);
 
         $this->postJson("/api/admin/leads/{$lead->id}/validate", ['is_valid' => true, 'id_marketing' => $this->marketing->id])
             ->assertOk()
@@ -159,7 +159,7 @@ class AdminApiTest extends TestCase
 
     public function test_phone_owned_by_staff_account_is_rejected(): void
     {
-        $lead = Leads::factory()->withKtp()->create(['no_telp' => $this->marketing->no_telp]);
+        $lead = Leads::factory()->withBuktiTransfer()->create(['no_telp' => $this->marketing->no_telp]);
         $this->marketing->update(['username' => $this->marketing->no_telp]);
 
         $this->postJson("/api/admin/leads/{$lead->id}/validate", ['is_valid' => true, 'id_marketing' => $this->marketing->id])
@@ -248,5 +248,66 @@ class AdminApiTest extends TestCase
             ->assertJsonMissingPath('data.password');
 
         $this->getJson('/api/admin/marketing')->assertJsonCount(2, 'data');
+    }
+
+    public function test_admin_adds_lead_manually_with_chosen_house_type(): void
+    {
+        $tipe = TipeRumah::factory()->create();
+
+        $this->postJson('/api/admin/leads', [
+            'id_tipe' => $tipe->id,
+            'nama_calon' => 'Walk-in Rina',
+            'no_telp' => '+62 812-3333-4444',
+            'pesan' => 'Datang ke kantor pemasaran.',
+            'id_marketing' => $this->marketing->id,
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.id_tipe', $tipe->id)
+            ->assertJsonPath('data.id_perumahan', $tipe->id_perumahan)
+            ->assertJsonPath('data.tipe_rumah.id', $tipe->id)
+            ->assertJsonPath('data.no_telp', '081233334444')
+            ->assertJsonPath('data.sumber', 'admin')
+            ->assertJsonPath('data.sumber_label', 'Input Admin')
+            ->assertJsonPath('data.status_keseriusan', 'pending')
+            ->assertJsonPath('data.status_progres', 'progres')
+            ->assertJsonPath('data.marketing.id', $this->marketing->id);
+
+        $this->postJson('/api/admin/leads', ['id_tipe' => $tipe->id, 'nama_calon' => 'Tanpa Marketing', 'no_telp' => '081255556666'])
+            ->assertCreated()
+            ->assertJsonPath('data.id_marketing', null);
+
+        $this->getJson('/api/admin/leads?sumber=admin')->assertOk()->assertJsonCount(2, 'data');
+    }
+
+    public function test_manual_lead_requires_house_type_and_marketing_account(): void
+    {
+        $tipe = TipeRumah::factory()->create();
+        $admin = Akun::factory()->admin()->create();
+
+        $this->postJson('/api/admin/leads', ['nama_calon' => 'X', 'no_telp' => '081200000000'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['id_tipe'], 'data');
+
+        $this->postJson('/api/admin/leads', ['id_tipe' => $tipe->id, 'nama_calon' => 'X', 'no_telp' => '081200000000', 'id_marketing' => $admin->id])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['id_marketing'], 'data');
+
+        $this->assertSame(0, Leads::count());
+    }
+
+    public function test_admin_filters_leads_by_progress_and_marketing(): void
+    {
+        Leads::factory()->create(['id_marketing' => $this->marketing->id, 'status_progres' => 'closing']);
+        Leads::factory()->create(['status_progres' => 'batal']);
+        Leads::factory()->create();
+
+        $this->getJson('/api/admin/leads?status_progres=closing')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/admin/leads?status_progres=batal')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson("/api/admin/leads?id_marketing={$this->marketing->id}")->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/admin/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.leads.closing', 1)
+            ->assertJsonPath('data.leads.batal', 1)
+            ->assertJsonPath('data.leads.progres', 1);
     }
 }

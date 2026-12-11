@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\LeadPriority;
+use App\Enums\LeadProgress;
+use App\Enums\LeadSource;
 use App\Enums\LeadStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,20 +26,29 @@ class Leads extends Model
         'nama_calon',
         'no_telp',
         'pesan',
+        'sumber',
         'status_keseriusan',
+        'status_progres',
+        'keterangan_status',
+        'tanggal_status',
         'prioritas',
         'catatan',
-        'file_ktp',
+        'file_bukti_transfer',
     ];
 
     protected $attributes = [
         'status_keseriusan' => 'pending',
+        'status_progres' => 'progres',
+        'sumber' => 'website',
     ];
 
     protected function casts(): array
     {
         return [
             'status_keseriusan' => LeadStatus::class,
+            'status_progres' => LeadProgress::class,
+            'sumber' => LeadSource::class,
+            'tanggal_status' => 'datetime',
             'prioritas' => LeadPriority::class,
         ];
     }
@@ -72,8 +83,21 @@ class Leads extends Model
         return $this->hasMany(ReportMarketing::class, 'id_leads');
     }
 
-    public function hasKtp(): bool
+    public function timeline(): HasMany
     {
-        return filled($this->file_ktp);
+        return $this->hasMany(TimelineLeads::class, 'id_leads');
+    }
+
+    /**
+     * All houses held by this lead (booking or sold), not only the latest.
+     */
+    public function rumahDimiliki(): HasMany
+    {
+        return $this->hasMany(Rumah::class, 'id_leads');
+    }
+
+    public function hasBuktiTransfer(): bool
+    {
+        return filled($this->file_bukti_transfer);
     }
 }

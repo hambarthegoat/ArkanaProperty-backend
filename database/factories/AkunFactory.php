@@ -33,6 +33,11 @@ class AkunFactory extends Factory
         return $this->state(['role' => 'marketing']);
     }
 
+    public function management(): static
+    {
+        return $this->state(['role' => 'management']);
+    }
+
     public function leads(): static
     {
         return $this->state([

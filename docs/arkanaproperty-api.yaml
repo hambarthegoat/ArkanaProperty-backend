@@ -26,7 +26,7 @@ info:
     ### Autentikasi
     Gunakan endpoint `POST /auth/login` untuk mendapatkan token Sanctum, lalu kirim header:
     `Authorization: Bearer <token>`
-  version: "2.0.0"
+  version: "2.1.0"
 servers:
   - url: http://127.0.0.1:8000/api
     description: Local development server
@@ -40,6 +40,8 @@ tags:
     description: Membutuhkan auth:sanctum + role:admin
   - name: Marketing
     description: Membutuhkan auth:sanctum + role:marketing
+  - name: Management
+    description: Membutuhkan auth:sanctum + role:management (pimpinan, hanya membaca data / monitoring)
   - name: Leads
     description: Membutuhkan auth:sanctum + role:leads (portal konsumen)
 
@@ -79,7 +81,7 @@ components:
       properties:
         id: { type: integer, example: 2 }
         username: { type: string, example: dimas }
-        role: { type: string, enum: [admin, marketing, leads] }
+        role: { type: string, enum: [admin, marketing, leads, management] }
         nama: { type: string, example: Dimas Marketing }
         no_telp: { type: string, nullable: true, example: "081211112222" }
         no_wa: { type: string, nullable: true, example: "6281211112222" }
@@ -167,12 +169,18 @@ components:
         nama_calon: { type: string, example: Budi Santoso }
         no_telp: { type: string, example: "081234567890" }
         pesan: { type: string, nullable: true }
-        status_keseriusan: { type: string, enum: [pending, validated, rejected] }
+        sumber: { type: string, enum: [website, admin], description: "website = form ketertarikan publik, admin = diinput manual oleh admin" }
+        sumber_label: { type: string, example: Form Website }
+        status_keseriusan: { type: string, enum: [pending, validated, rejected], description: Status validasi oleh admin }
         status_label: { type: string, example: Menunggu Validasi }
+        status_progres: { type: string, enum: [progres, closing, batal], description: Hasil penjualan yang diperbarui marketing }
+        status_progres_label: { type: string, example: Progres }
+        keterangan_status: { type: string, nullable: true, description: "Alasan/keterangan status (wajib saat batal)" }
+        tanggal_status: { type: string, format: date-time, nullable: true, description: Kapan status_progres terakhir berubah }
         prioritas: { type: string, nullable: true, enum: [tinggi, sedang, rendah] }
         prioritas_label: { type: string, nullable: true }
         catatan: { type: string, nullable: true }
-        has_ktp: { type: boolean, description: "File KTP tidak pernah diekspos; admin mengunduh lewat GET /admin/leads/{id}/ktp" }
+        has_bukti_transfer: { type: boolean, description: "File bukti transfer tidak pernah diekspos; admin/management mengunduh lewat GET /admin/leads/{id}/bukti-transfer" }
         perumahan:
           type: object
           properties:
@@ -188,6 +196,10 @@ components:
         marketing: { $ref: '#/components/schemas/Akun' }
         akun_leads: { $ref: '#/components/schemas/Akun' }
         rumah: { $ref: '#/components/schemas/Rumah' }
+        timeline:
+          type: array
+          description: Hanya pada endpoint marketing (list/detail lead) dan profil portal
+          items: { $ref: '#/components/schemas/TimelineStep' }
         created_at: { type: string, format: date-time }
 
     Kalender:
@@ -225,12 +237,42 @@ components:
 
     TimelineStep:
       type: object
+      description: |
+        Tahapan timeline portal konsumen. Status tahap diatur marketing
+        (`PUT /marketing/leads/{id}/timeline`); tahap yang belum pernah diatur
+        mengikuti data lead (tervalidasi, marketing ditugaskan, rumah booking/terjual).
       properties:
         key: { type: string, enum: [pengajuan, validasi, marketing, booking, terjual] }
-        judul: { type: string }
+        judul: { type: string, example: Verifikasi Bukti Transfer }
         deskripsi: { type: string }
+        selesai: { type: boolean }
         status: { type: string, enum: [completed, current, upcoming] }
-        tanggal: { type: string, format: date-time, nullable: true }
+        tanggal: { type: string, format: date-time, nullable: true, description: Tanggal selesai }
+        catatan: { type: string, nullable: true, description: Catatan marketing untuk tahap ini }
+        diatur_marketing: { type: boolean, description: "true jika status tahap sudah diatur marketing" }
+
+    Ringkasan:
+      type: object
+      description: Rekap leads pada periode (berdasarkan tanggal lead masuk)
+      properties:
+        total: { type: integer, example: 10 }
+        progres: { type: integer, example: 6 }
+        closing: { type: integer, example: 3 }
+        batal: { type: integer, example: 1 }
+        pending: { type: integer, example: 2 }
+        validated: { type: integer, example: 7 }
+        rejected: { type: integer, example: 1 }
+        konversi: { type: number, example: 30, description: "closing / total × 100" }
+
+    TrackRecord:
+      type: object
+      description: Leads masuk, closing, dan batal per bulan (closing/batal dihitung pada bulan statusnya diubah)
+      properties:
+        bulan: { type: string, example: "2026-12" }
+        label: { type: string, example: "Des 2026" }
+        leads: { type: integer }
+        closing: { type: integer }
+        batal: { type: integer }
 
 security: []
 
@@ -344,9 +386,9 @@ paths:
       summary: Submit form ketertarikan (jadi leads baru, status pending)
       description: |
         Kirim `id_tipe` (disarankan) atau `id_perumahan`. Nomor HP dinormalisasi
-        ke format 08…. KTP tidak diminta di form ini. Alurnya: admin menugaskan lead ke marketing
-        (`POST /admin/leads/{id}/assign`), marketing mengunggah KTP
-        (`POST /marketing/leads/{id}/ktp`), lalu admin memvalidasi lead setelah KTP ada. Dibatasi 10 request/menit.
+        ke format 08…. Tidak ada dokumen yang diminta di form ini. Alurnya: admin menugaskan lead ke marketing
+        (`POST /admin/leads/{id}/assign`), marketing mengunggah bukti transfer
+        (`POST /marketing/leads/{id}/bukti-transfer`), lalu admin memvalidasi lead setelah bukti transfer ada. Dibatasi 10 request/menit.
       requestBody:
         required: true
         content:
@@ -378,7 +420,7 @@ paths:
               example:
                 success: true
                 data:
-                  leads: { total: 5, pending: 2, validated: 2, rejected: 1 }
+                  leads: { total: 5, pending: 2, validated: 2, rejected: 1, progres: 3, closing: 1, batal: 1 }
                   unit: { total: 15, tersedia: 9, booking: 3, terjual: 3 }
                   perumahan: 3
                   marketing: 2
@@ -672,9 +714,36 @@ paths:
       security: [{ sanctumToken: [] }]
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [pending, validated, rejected] } }
+        - { name: status_progres, in: query, schema: { type: string, enum: [progres, closing, batal] } }
+        - { name: sumber, in: query, schema: { type: string, enum: [website, admin] } }
+        - { name: id_marketing, in: query, schema: { type: integer } }
         - { name: search, in: query, schema: { type: string }, description: Nama atau nomor HP }
       responses:
         '200': { description: "data = Leads[]" }
+    post:
+      tags: [Admin]
+      summary: Tambah lead manual (walk-in, telepon, referensi)
+      description: |
+        Admin memilih tipe rumah yang diminati; `id_perumahan` mengikuti tipe tersebut.
+        Lead tersimpan dengan `sumber = admin` dan status `pending`. Jika `id_marketing`
+        dikirim, lead langsung ditugaskan ke marketing tersebut.
+      security: [{ sanctumToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_tipe, nama_calon, no_telp]
+              properties:
+                id_tipe: { type: integer, example: 1 }
+                nama_calon: { type: string, example: Rina Wulandari }
+                no_telp: { type: string, example: "081234567890" }
+                pesan: { type: string, nullable: true }
+                id_marketing: { type: integer, nullable: true, description: Harus akun marketing }
+      responses:
+        '201': { description: "data = Leads" }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
 
   /admin/leads/{id}:
     get:
@@ -690,7 +759,7 @@ paths:
   /admin/leads/{id}/assign:
     post:
       tags: [Admin]
-      summary: Tugaskan lead pending ke marketing (marketing lalu mengunggah KTP)
+      summary: Tugaskan lead pending ke marketing (marketing lalu mengunggah bukti transfer)
       description: |
         Bisa diulang untuk mengganti marketing selama lead masih `pending`.
         Lead yang sudah `validated` atau `rejected` mengembalikan 422.
@@ -716,7 +785,7 @@ paths:
       tags: [Admin]
       summary: Validasi / tolak lead
       description: |
-        Jika `is_valid = true` (KTP wajib sudah ada):
+        Jika `is_valid = true` (bukti transfer wajib sudah ada):
         - Username akun leads = nomor HP lead (format 08…).
         - Jika belum ada akun dengan username itu, akun `leads` baru dibuat dengan
           password acak 8 karakter yang dikembalikan **sekali** di `kredensial.password`.
@@ -749,24 +818,24 @@ paths:
                 data:
                   lead: { id: 3, status_keseriusan: validated }
                   kredensial: { username: "081234567890", password: "a8Kd2mQz", akun_baru: true }
-                message: KTP validated, leads account ready and marketing assigned successfully
+                message: Transfer receipt validated, leads account ready and marketing assigned successfully
         '404': { $ref: '#/components/responses/NotFound' }
-        '422': { description: "Validasi gagal, KTP belum ada, lead sudah divalidasi, atau nomor HP milik akun admin/marketing" }
+        '422': { description: "Validasi gagal, bukti transfer belum ada, lead sudah divalidasi, atau nomor HP milik akun admin/marketing" }
 
-  /admin/leads/{id}/ktp:
+  /admin/leads/{id}/bukti-transfer:
     get:
       tags: [Admin]
-      summary: Unduh file KTP (disimpan privat, tidak bisa diakses lewat URL publik)
+      summary: Unduh file bukti transfer (disimpan privat, tidak bisa diakses lewat URL publik)
       security: [{ sanctumToken: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         '200':
-          description: File KTP
+          description: File bukti transfer
           content:
             image/*: {}
             application/pdf: {}
-        '404': { description: KTP tidak ada }
+        '404': { description: Bukti transfer tidak ada }
 
   /admin/reports:
     get:
@@ -807,13 +876,197 @@ paths:
         '201': { description: "data = Akun" }
         '422': { description: Validasi gagal (username sudah dipakai, dll) }
 
+  /admin/management:
+    get:
+      tags: [Admin]
+      summary: List akun management (pimpinan)
+      security: [{ sanctumToken: [] }]
+      responses:
+        '200': { description: "data = Akun[]" }
+    post:
+      tags: [Admin]
+      summary: Buat akun management (hanya bisa memantau data, tanpa tambah/ubah/hapus)
+      security: [{ sanctumToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string, example: pimpinan }
+                password: { type: string, format: password, example: password123 }
+                nama: { type: string, example: Pimpinan Arkana }
+                no_telp: { type: string, example: "081234567890" }
+      responses:
+        '201': { description: "data = Akun (role = management)" }
+        '422': { description: Validasi gagal (username sudah dipakai, dll) }
+
+  /management/dashboard:
+    get:
+      tags: [Management]
+      summary: Ringkasan monitoring seluruh data dan performa tiap marketing
+      description: |
+        Periode (`from`, `to`) menyaring leads berdasarkan tanggal masuk.
+        `marketing` berisi satu baris per akun marketing: ringkasan leads, agenda hari ini,
+        dan jumlah laporan pada periode. Diurutkan dari closing terbanyak.
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Data dashboard management
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  periode: { from: "2026-12-01", to: "2026-12-31" }
+                  ringkasan: { total: 10, progres: 6, closing: 3, batal: 1, pending: 2, validated: 7, rejected: 1, konversi: 30 }
+                  unit: { total: 15, tersedia: 9, booking: 3, terjual: 3 }
+                  perumahan: 3
+                  jumlah_marketing: 2
+                  marketing:
+                    - { id: 2, nama: Dimas Marketing, username: dimas, ringkasan: { total: 6, closing: 2, batal: 1, progres: 3, konversi: 33.3 }, agenda_hari_ini: 1, laporan: 4 }
+                  track_record: [{ bulan: "2026-12", label: "Des 2026", leads: 4, closing: 2, batal: 1 }]
+                  agenda_hari_ini: []
+                  report_terbaru: []
+                message: Management dashboard retrieved successfully
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /management/leads:
+    get:
+      tags: [Management]
+      summary: List seluruh leads (filter sama seperti GET /admin/leads)
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, validated, rejected] } }
+        - { name: status_progres, in: query, schema: { type: string, enum: [progres, closing, batal] } }
+        - { name: sumber, in: query, schema: { type: string, enum: [website, admin] } }
+        - { name: id_marketing, in: query, schema: { type: integer } }
+        - { name: search, in: query, schema: { type: string } }
+      responses:
+        '200': { description: "data = Leads[]" }
+
+  /management/leads/{id}:
+    get:
+      tags: [Management]
+      summary: Detail lead
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "data = Leads" }
+
+  /management/leads/{id}/bukti-transfer:
+    get:
+      tags: [Management]
+      summary: Lihat file bukti transfer lead
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: File bukti transfer }
+        '404': { description: Bukti transfer tidak ada }
+
+  /management/perumahan:
+    get:
+      tags: [Management]
+      summary: List perumahan (sama seperti GET /admin/perumahan)
+      security: [{ sanctumToken: [] }]
+      responses:
+        '200': { description: "data = Perumahan[]" }
+
+  /management/rumah:
+    get:
+      tags: [Management]
+      summary: List rumah beserta status dan pembeli (filter sama seperti GET /admin/rumah)
+      security: [{ sanctumToken: [] }]
+      responses:
+        '200': { description: "data = Rumah[]" }
+
+  /management/marketing:
+    get:
+      tags: [Management]
+      summary: List akun marketing
+      security: [{ sanctumToken: [] }]
+      responses:
+        '200': { description: "data = Akun[]" }
+
+  /management/reports:
+    get:
+      tags: [Management]
+      summary: Report harian seluruh marketing (filter sama seperti GET /admin/reports)
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: id_marketing, in: query, schema: { type: integer } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200': { description: "data = ReportMarketing[]" }
+
+  /management/calendar:
+    get:
+      tags: [Management]
+      summary: Agenda seluruh marketing
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: id_marketing, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: "data = Kalender[] (dengan marketing dan leads)" }
+
+  /marketing/dashboard:
+    get:
+      tags: [Marketing]
+      summary: Dashboard performa marketing login
+      description: |
+        `ringkasan` dan `leads` mengikuti periode (`from`, `to` = tanggal lead masuk) dan
+        `status_progres`. `track_record` berisi 6 bulan terakhir sampai akhir periode.
+        `agenda.hari_ini` = semua agenda pada `tanggal` (default hari ini),
+        `agenda.mendatang` = 14 hari setelahnya.
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: status_progres, in: query, schema: { type: string, enum: [progres, closing, batal] } }
+        - { name: tanggal, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Data dashboard marketing
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      periode: { type: object, properties: { from: { type: string, nullable: true }, to: { type: string, nullable: true } } }
+                      ringkasan: { $ref: '#/components/schemas/Ringkasan' }
+                      track_record: { type: array, items: { $ref: '#/components/schemas/TrackRecord' } }
+                      laporan: { type: integer, description: Jumlah report harian pada periode }
+                      leads: { type: array, items: { $ref: '#/components/schemas/Leads' } }
+                      agenda:
+                        type: object
+                        properties:
+                          tanggal: { type: string, format: date }
+                          hari_ini: { type: array, items: { $ref: '#/components/schemas/Kalender' } }
+                          mendatang: { type: array, items: { $ref: '#/components/schemas/Kalender' } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
   /marketing/leads:
     get:
       tags: [Marketing]
-      summary: Leads yang ditugaskan admin ke marketing login (termasuk yang pending dan menunggu KTP)
+      summary: Leads yang ditugaskan admin ke marketing login (termasuk yang pending dan menunggu bukti transfer)
       security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: status_progres, in: query, schema: { type: string, enum: [progres, closing, batal] } }
       responses:
-        '200': { description: "data = Leads[]" }
+        '200': { description: "data = Leads[] (dengan timeline)" }
 
   /marketing/leads/{id}:
     get:
@@ -844,10 +1097,79 @@ paths:
         '200': { description: "data = Leads" }
         '404': { description: Lead tidak ditemukan / bukan milik marketing ini }
 
-  /marketing/leads/{id}/ktp:
+  /marketing/leads/{id}/status:
+    patch:
+      tags: [Marketing]
+      summary: Ubah status progres lead (progres / closing / batal)
+      description: |
+        - `closing` hanya untuk lead yang sudah tervalidasi.
+        - `batal` wajib menyertakan `keterangan_status` (mis. sudah booking/DP tetapi tidak jadi).
+          Rumah berstatus booking milik lead otomatis kembali `tersedia`; kodenya dikembalikan di `rumah_dilepas`.
+        - Lead yang ditolak admin tidak bisa diubah.
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status_progres]
+              properties:
+                status_progres: { type: string, enum: [progres, closing, batal] }
+                keterangan_status: { type: string, nullable: true, description: Wajib jika batal }
+      responses:
+        '200':
+          description: Status diperbarui
+          content:
+            application/json:
+              example:
+                success: true
+                data:
+                  lead: { id: 3, status_progres: batal, keterangan_status: "Sudah bayar DP, batal karena pindah kerja." }
+                  rumah_dilepas: ["ARM-A03-1"]
+                message: Lead status updated successfully
+        '404': { description: Lead tidak ditemukan / bukan milik marketing ini }
+        '422': { description: "Validasi gagal, lead ditolak, atau closing untuk lead yang belum tervalidasi" }
+
+  /marketing/leads/{id}/timeline:
+    put:
+      tags: [Marketing]
+      summary: Tandai tahap timeline portal konsumen selesai / belum selesai
+      description: |
+        Hanya untuk lead tervalidasi. Tahap yang ditandai selesai tanpa tanggal memakai
+        tanggal hari ini; tahap yang ditandai belum selesai kehilangan tanggalnya.
+      security: [{ sanctumToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tahapan]
+              properties:
+                tahapan:
+                  type: array
+                  items:
+                    type: object
+                    required: [tahap, selesai]
+                    properties:
+                      tahap: { type: string, enum: [pengajuan, validasi, marketing, booking, terjual] }
+                      selesai: { type: boolean }
+                      tanggal: { type: string, format: date, nullable: true }
+                      catatan: { type: string, nullable: true }
+      responses:
+        '200': { description: "data = Leads (dengan timeline)" }
+        '404': { description: Lead tidak ditemukan / bukan milik marketing ini }
+        '422': { description: Validasi gagal atau lead belum tervalidasi }
+
+  /marketing/leads/{id}/bukti-transfer:
     post:
       tags: [Marketing]
-      summary: Upload / ganti KTP lead (hanya marketing)
+      summary: Upload / ganti bukti transfer lead (hanya marketing)
       description: |
         Hanya untuk lead yang ditugaskan ke marketing login. Lead yang sudah ditolak
         mengembalikan 422.
@@ -860,11 +1182,11 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [file_ktp]
+              required: [file_bukti_transfer]
               properties:
-                file_ktp: { type: string, format: binary, description: "jpg/jpeg/png/pdf, maks 5MB" }
+                file_bukti_transfer: { type: string, format: binary, description: "jpg/jpeg/png/pdf, maks 5MB" }
       responses:
-        '200': { description: "data = Leads (has_ktp = true)" }
+        '200': { description: "data = Leads (has_bukti_transfer = true)" }
         '404': { description: Lead tidak ditemukan / tidak ditugaskan ke marketing ini }
         '422': { description: Validasi file gagal atau lead sudah ditolak }
 

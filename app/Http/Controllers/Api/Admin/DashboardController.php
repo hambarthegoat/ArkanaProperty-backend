@@ -19,6 +19,7 @@ class DashboardController extends Controller
     public function index()
     {
         $leads = Leads::query()->selectRaw('status_keseriusan, count(*) as total')->groupBy('status_keseriusan')->pluck('total', 'status_keseriusan');
+        $progres = Leads::query()->selectRaw('status_progres, count(*) as total')->groupBy('status_progres')->pluck('total', 'status_progres');
         $unit = Rumah::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
         return $this->success([
@@ -27,6 +28,9 @@ class DashboardController extends Controller
                 'pending' => (int) ($leads['pending'] ?? 0),
                 'validated' => (int) ($leads['validated'] ?? 0),
                 'rejected' => (int) ($leads['rejected'] ?? 0),
+                'progres' => (int) ($progres['progres'] ?? 0),
+                'closing' => (int) ($progres['closing'] ?? 0),
+                'batal' => (int) ($progres['batal'] ?? 0),
             ],
             'unit' => [
                 'total' => (int) $unit->sum(),
