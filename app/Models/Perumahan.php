@@ -37,10 +37,10 @@ class Perumahan extends Model
     public function scopeWithUnitCounts(Builder $query): Builder
     {
         return $query->withCount([
-            'kavling as total_unit',
-            'kavling as unit_tersedia' => fn (Builder $q) => $q->where('tb_kavling.status', 'tersedia'),
-            'kavling as unit_booking' => fn (Builder $q) => $q->where('tb_kavling.status', 'booking'),
-            'kavling as unit_terjual' => fn (Builder $q) => $q->where('tb_kavling.status', 'terjual'),
+            'rumah as total_unit',
+            'rumah as unit_tersedia' => fn (Builder $q) => $q->where('tb_rumah.status', 'tersedia'),
+            'rumah as unit_booking' => fn (Builder $q) => $q->where('tb_rumah.status', 'booking'),
+            'rumah as unit_terjual' => fn (Builder $q) => $q->where('tb_rumah.status', 'terjual'),
         ]);
     }
 
@@ -57,7 +57,7 @@ class Perumahan extends Model
             return "Perumahan ini memiliki {$leads} lead sehingga tidak bisa dihapus. Ubah statusnya bila tidak ingin ditampilkan lagi.";
         }
 
-        $terpakai = $this->kavling()->whereIn('tb_kavling.status', ['booking', 'terjual'])->count();
+        $terpakai = $this->rumah()->whereIn('tb_rumah.status', ['booking', 'terjual'])->count();
 
         if ($terpakai > 0) {
             return "Perumahan ini memiliki {$terpakai} unit booking atau terjual sehingga tidak bisa dihapus.";
@@ -76,9 +76,14 @@ class Perumahan extends Model
         return $this->hasMany(TipeRumah::class, 'id_perumahan');
     }
 
-    public function kavling(): HasManyThrough
+    public function kavling(): HasMany
     {
-        return $this->hasManyThrough(Kavling::class, TipeRumah::class, 'id_perumahan', 'id_tipe');
+        return $this->hasMany(Kavling::class, 'id_perumahan');
+    }
+
+    public function rumah(): HasManyThrough
+    {
+        return $this->hasManyThrough(Rumah::class, TipeRumah::class, 'id_perumahan', 'id_tipe');
     }
 
     public function leads(): HasMany

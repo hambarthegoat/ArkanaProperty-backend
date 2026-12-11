@@ -47,7 +47,7 @@ class PerumahanController extends Controller
             ->when($hasTipeFilter, fn ($q) => $q->whereHas('tipeRumah', $tipeFilter))
             ->with(['tipeRumah' => function ($q) use ($tipeFilter) {
                 $tipeFilter($q);
-                $q->withCount(['kavling as kavling_tersedia_count' => fn ($k) => $k->where('status', 'tersedia')])
+                $q->withCount(['rumah as rumah_tersedia_count' => fn ($k) => $k->where('status', 'tersedia')])
                     ->orderBy('harga');
             }])
             ->orderBy('nama_perumahan')
@@ -58,7 +58,7 @@ class PerumahanController extends Controller
 
     public function show(string $id)
     {
-        $perumahan = Perumahan::with(['tipeRumah' => fn ($q) => $q->orderBy('harga'), 'tipeRumah.kavling'])
+        $perumahan = Perumahan::with(['tipeRumah' => fn ($q) => $q->orderBy('harga'), 'tipeRumah.rumah.kavling.blok'])
             ->withUnitCounts()
             ->find($id);
 
@@ -71,8 +71,8 @@ class PerumahanController extends Controller
 
     public function showTipe(string $id)
     {
-        $tipe = TipeRumah::with(['perumahan', 'kavling' => fn ($q) => $q->orderBy('blok')->orderBy('nomor_kavling')->orderByRaw('length(nomor_rumah)')->orderBy('nomor_rumah')->orderBy('id')])
-            ->withCount(['kavling as kavling_tersedia_count' => fn ($k) => $k->where('status', 'tersedia')])
+        $tipe = TipeRumah::with(['perumahan', 'rumah' => fn ($q) => $q->with('kavling.blok')->orderBy('kode_rumah')])
+            ->withCount(['rumah as rumah_tersedia_count' => fn ($k) => $k->where('status', 'tersedia')])
             ->find($id);
 
         if (! $tipe) {

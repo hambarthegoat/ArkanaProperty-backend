@@ -2,20 +2,22 @@
 
 namespace App\Http\Resources;
 
-use App\Models\Kavling;
+use App\Models\Rumah;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin Kavling */
-class KavlingResource extends JsonResource
+/** @mixin Rumah */
+class RumahResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
+            'kode_rumah' => $this->kode_rumah,
+            'id_kavling' => $this->id_kavling,
             'id_tipe' => $this->id_tipe,
-            'blok' => $this->blok,
-            'nomor_kavling' => $this->nomor_kavling,
+            'blok' => $this->whenLoaded('kavling', fn () => $this->kavling->blok?->nama),
+            'nomor_kavling' => $this->whenLoaded('kavling', fn () => $this->kavling->nomor_kavling),
             'nomor_rumah' => $this->nomor_rumah,
             'label' => $this->label,
             'status' => $this->status?->value,

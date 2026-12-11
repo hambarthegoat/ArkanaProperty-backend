@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
-use App\Enums\KavlingStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * A plot of land in a project, optionally inside a block. One kavling can
+ * hold one or more houses (tb_rumah).
+ */
 class Kavling extends Model
 {
     use HasFactory;
@@ -14,65 +18,23 @@ class Kavling extends Model
     protected $table = 'tb_kavling';
 
     protected $fillable = [
-        'id_tipe',
-        'blok',
+        'id_perumahan',
+        'id_blok',
         'nomor_kavling',
-        'nomor_rumah',
-        'status',
-        'id_leads',
     ];
 
-    /**
-     * An available unit has no buyer, whichever client changes the status.
-     */
-    protected static function booted(): void
+    public function perumahan(): BelongsTo
     {
-        static::saving(function (Kavling $kavling) {
-            if ($kavling->status === KavlingStatus::Tersedia) {
-                $kavling->id_leads = null;
-            }
-        });
-
-        // A house in a block that has no record yet (API, panel or seeder)
-        // creates the block, so the block list always includes it.
-        static::saved(function (Kavling $kavling) {
-            if (blank($kavling->blok)) {
-                return;
-            }
-
-            $idPerumahan = $kavling->tipeRumah()->value('id_perumahan');
-
-            if ($idPerumahan) {
-                Blok::createOrFirst(['id_perumahan' => $idPerumahan, 'nama' => $kavling->blok]);
-            }
-        });
+        return $this->belongsTo(Perumahan::class, 'id_perumahan');
     }
 
-    protected function casts(): array
+    public function blok(): BelongsTo
     {
-        return [
-            'status' => KavlingStatus::class,
-        ];
+        return $this->belongsTo(Blok::class, 'id_blok');
     }
 
-    /**
-     * "A-01" for a single-house kavling, "A-01 · Rumah 2" when the kavling
-     * holds several houses.
-     */
-    public function getLabelAttribute(): string
+    public function rumah(): HasMany
     {
-        return $this->nomor_rumah !== null && $this->nomor_rumah !== ''
-            ? "{$this->nomor_kavling} · Rumah {$this->nomor_rumah}"
-            : $this->nomor_kavling;
-    }
-
-    public function tipeRumah(): BelongsTo
-    {
-        return $this->belongsTo(TipeRumah::class, 'id_tipe');
-    }
-
-    public function leads(): BelongsTo
-    {
-        return $this->belongsTo(Leads::class, 'id_leads');
+        return $this->hasMany(Rumah::class, 'id_kavling');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Leads;
+use App\Services\LeadTimelineService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,12 +21,18 @@ class LeadsResource extends JsonResource
             'nama_calon' => $this->nama_calon,
             'no_telp' => $this->no_telp,
             'pesan' => $this->pesan,
+            'sumber' => $this->sumber?->value,
+            'sumber_label' => $this->sumber?->label(),
             'status_keseriusan' => $this->status_keseriusan?->value,
             'status_label' => $this->status_keseriusan?->label(),
+            'status_progres' => $this->status_progres?->value,
+            'status_progres_label' => $this->status_progres?->label(),
+            'keterangan_status' => $this->keterangan_status,
+            'tanggal_status' => $this->tanggal_status?->toIso8601String(),
             'prioritas' => $this->prioritas?->value,
             'prioritas_label' => $this->prioritas?->label(),
             'catatan' => $this->catatan,
-            'has_ktp' => $this->hasKtp(),
+            'has_bukti_transfer' => $this->hasBuktiTransfer(),
             'perumahan' => $this->whenLoaded('perumahan', fn () => $this->perumahan ? [
                 'id' => $this->perumahan->id,
                 'nama_perumahan' => $this->perumahan->nama_perumahan,
@@ -37,8 +44,9 @@ class LeadsResource extends JsonResource
             ] : null),
             'marketing' => $this->whenLoaded('marketing', fn () => $this->marketing ? new AkunResource($this->marketing) : null),
             'akun_leads' => $this->whenLoaded('akunLeads', fn () => $this->akunLeads ? new AkunResource($this->akunLeads) : null),
-            'kavling' => $this->whenLoaded('kavling', fn () => $this->kavling ? new KavlingResource($this->kavling) : null),
+            'rumah' => $this->whenLoaded('rumah', fn () => $this->rumah ? new RumahResource($this->rumah) : null),
             'reports' => ReportMarketingResource::collection($this->whenLoaded('reports')),
+            'timeline' => $this->whenLoaded('timeline', fn () => app(LeadTimelineService::class)->steps($this->resource)),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

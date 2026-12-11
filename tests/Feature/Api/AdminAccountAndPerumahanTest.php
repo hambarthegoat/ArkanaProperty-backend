@@ -3,9 +3,9 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Akun;
-use App\Models\Kavling;
 use App\Models\Leads;
 use App\Models\Perumahan;
+use App\Models\Rumah;
 use App\Models\TipeRumah;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -143,13 +143,14 @@ class AdminAccountAndPerumahanTest extends TestCase
         Storage::disk('public')->put('perumahan/foto.jpg', 'x');
         $p = Perumahan::factory()->create(['gambar' => 'perumahan/foto.jpg']);
         $tipe = TipeRumah::factory()->create(['id_perumahan' => $p->id]);
-        $kavling = Kavling::factory()->create(['id_tipe' => $tipe->id]);
+        $rumah = Rumah::factory()->create(['id_tipe' => $tipe->id]);
 
         $this->deleteJson("/api/admin/perumahan/{$p->id}")->assertOk()->assertJsonPath('success', true);
 
         $this->assertDatabaseMissing('tb_perumahan', ['id' => $p->id]);
         $this->assertDatabaseMissing('tb_tipe_rumah', ['id' => $tipe->id]);
-        $this->assertDatabaseMissing('tb_kavling', ['id' => $kavling->id]);
+        $this->assertDatabaseMissing('tb_rumah', ['id' => $rumah->id]);
+        $this->assertDatabaseMissing('tb_kavling', ['id' => $rumah->id_kavling]);
         Storage::disk('public')->assertMissing('perumahan/foto.jpg');
     }
 
@@ -180,7 +181,7 @@ class AdminAccountAndPerumahanTest extends TestCase
     {
         $p = Perumahan::factory()->create();
         $tipe = TipeRumah::factory()->create(['id_perumahan' => $p->id]);
-        Kavling::factory()->create(['id_tipe' => $tipe->id, 'status' => 'terjual']);
+        Rumah::factory()->create(['id_tipe' => $tipe->id, 'status' => 'terjual']);
 
         $this->deleteJson("/api/admin/perumahan/{$p->id}")->assertStatus(422);
 
@@ -193,9 +194,9 @@ class AdminAccountAndPerumahanTest extends TestCase
         $withLead = Perumahan::factory()->create();
         Leads::factory()->create(['id_perumahan' => $withLead->id]);
         $booked = Perumahan::factory()->create();
-        Kavling::factory()->create(['id_tipe' => TipeRumah::factory()->create(['id_perumahan' => $booked->id])->id, 'status' => 'booking']);
+        Rumah::factory()->create(['id_tipe' => TipeRumah::factory()->create(['id_perumahan' => $booked->id])->id, 'status' => 'booking']);
         $available = Perumahan::factory()->create();
-        Kavling::factory()->create(['id_tipe' => TipeRumah::factory()->create(['id_perumahan' => $available->id])->id, 'status' => 'tersedia']);
+        Rumah::factory()->create(['id_tipe' => TipeRumah::factory()->create(['id_perumahan' => $available->id])->id, 'status' => 'tersedia']);
 
         $this->assertNull($free->deletionBlocker());
         $this->assertNull($available->deletionBlocker());

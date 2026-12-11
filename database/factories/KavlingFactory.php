@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Kavling;
-use App\Models\TipeRumah;
+use App\Models\Perumahan;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -11,15 +11,12 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class KavlingFactory extends Factory
 {
-    protected $model = Kavling::class;
-
     public function definition(): array
     {
         return [
-            'id_tipe' => TipeRumah::factory(),
-            'blok' => 'Blok A',
-            'nomor_kavling' => 'A-'.fake()->unique()->numerify('##'),
-            'status' => 'tersedia',
+            'id_perumahan' => Perumahan::factory(),
+            'id_blok' => null,
+            'nomor_kavling' => 'A-'.fake()->unique()->numerify('###'),
         ];
     }
 }

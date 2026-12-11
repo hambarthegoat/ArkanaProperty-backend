@@ -3,8 +3,8 @@
 namespace App\Filament\Widgets;
 
 use App\Models\Akun;
-use App\Models\Kavling;
 use App\Models\Leads;
+use App\Models\Rumah;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -18,7 +18,7 @@ class DashboardOverview extends StatsOverviewWidget
     protected function getStats(): array
     {
         $pending = Leads::where('status_keseriusan', 'pending')->count();
-        $unit = Kavling::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $unit = Rumah::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
         return [
             Stat::make('Leads Menunggu Validasi', $pending)
@@ -30,7 +30,7 @@ class DashboardOverview extends StatsOverviewWidget
                 ->description(Akun::where('role', 'marketing')->count().' marketing aktif')
                 ->color('primary'),
             Stat::make('Unit Tersedia', (int) ($unit['tersedia'] ?? 0))
-                ->description('Dari '.(int) $unit->sum().' kavling')
+                ->description('Dari '.(int) $unit->sum().' rumah')
                 ->descriptionIcon(Heroicon::OutlinedMap)
                 ->color('gray'),
             Stat::make('Booking / Terjual', (int) ($unit['booking'] ?? 0).' / '.(int) ($unit['terjual'] ?? 0))

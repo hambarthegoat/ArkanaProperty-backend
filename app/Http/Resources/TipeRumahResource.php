@@ -26,9 +26,10 @@ class TipeRumahResource extends JsonResource
             'kamar_mandi' => $this->kamar_mandi,
             'spesifikasi' => $this->spesifikasi,
             'gambar_url' => $this->gambar_url ?? $this->whenLoaded('perumahan', fn () => $this->perumahan->gambar_url),
-            'unit_tersedia' => $this->whenCounted('kavling_tersedia'),
+            'unit_tersedia' => $this->whenCounted('rumah_tersedia'),
+            'jumlah_rumah' => $this->whenCounted('rumah'),
             'perumahan' => new PerumahanResource($this->whenLoaded('perumahan')),
-            'kavling' => KavlingResource::collection($this->whenLoaded('kavling')),
+            'rumah' => RumahResource::collection($this->whenLoaded('rumah')),
         ];
     }
 }

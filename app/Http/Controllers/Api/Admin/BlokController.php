@@ -61,7 +61,7 @@ class BlokController extends Controller
             return $this->error('Blok not found', 404);
         }
 
-        $jumlah = $blok->houses()->count();
+        $jumlah = $blok->rumah()->count();
 
         if ($jumlah > 0) {
             return $this->error("{$blok->nama} masih berisi {$jumlah} rumah sehingga tidak bisa dihapus.", 422);

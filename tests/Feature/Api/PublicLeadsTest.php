@@ -13,7 +13,7 @@ class PublicLeadsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_interest_form_without_ktp_creates_pending_lead(): void
+    public function test_interest_form_without_document_creates_pending_lead(): void
     {
         $tipe = TipeRumah::factory()->create();
 
@@ -25,12 +25,12 @@ class PublicLeadsTest extends TestCase
         ])
             ->assertCreated()
             ->assertJsonPath('data.status_keseriusan', 'pending')
-            ->assertJsonPath('data.has_ktp', false)
+            ->assertJsonPath('data.has_bukti_transfer', false)
             ->assertJsonPath('data.id_perumahan', $tipe->id_perumahan)
             ->assertJsonPath('data.no_telp', '081234567890');
     }
 
-    public function test_interest_form_ignores_ktp_upload(): void
+    public function test_interest_form_ignores_bukti_transfer_upload(): void
     {
         Storage::fake('local');
         $tipe = TipeRumah::factory()->create();
@@ -39,12 +39,12 @@ class PublicLeadsTest extends TestCase
             'id_perumahan' => $tipe->id_perumahan,
             'nama_calon' => 'Siti',
             'no_telp' => '089876543210',
-            'file_ktp' => UploadedFile::fake()->image('ktp.jpg'),
+            'file_bukti_transfer' => UploadedFile::fake()->image('bukti.jpg'),
         ], ['Accept' => 'application/json'])
             ->assertCreated()
-            ->assertJsonPath('data.has_ktp', false);
+            ->assertJsonPath('data.has_bukti_transfer', false);
 
-        $this->assertNull(Leads::first()->file_ktp);
+        $this->assertNull(Leads::first()->file_bukti_transfer);
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 

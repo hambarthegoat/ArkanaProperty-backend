@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Filament\Resources\Kavlings\Pages;
+namespace App\Filament\Resources\Rumah\Pages;
 
-use App\Filament\Resources\Kavlings\KavlingResource;
+use App\Filament\Resources\Rumah\RumahResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
-class ListKavlings extends ListRecords
+class ListRumah extends ListRecords
 {
-    protected static string $resource = KavlingResource::class;
+    protected static string $resource = RumahResource::class;
 
     protected function getHeaderActions(): array
     {
